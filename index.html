@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HADEED PT&M — Executive Performance Dashboard</title>
+<meta name="description" content="HADEED PT&M executive performance dashboard — Director briefing and Sr. Manager console. Jul-2026 Pilot Cycle 1, Workbook Rev.3 basis. Working aid." />
+<!-- PTM-DASH-SPEC-001 Rev.1 · §5–§6 data · §7 engine · §8 Director · §9 Sr. Manager.
+     Dependency-free single-page app: no build step, no framework, no CDN JS.
+     Google Fonts load progressively; the UI stays fully legible if the import fails (§0.5). -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" media="all" onerror="this.media='none'" />
+<style>
+/* ============================================================
+   §3 BRAND & DESIGN SYSTEM — tokens (one-file re-skin, §3.2)
+   ============================================================ */
+:root{
+  --canvas:#F6F7F9; --surface:#FFFFFF; --line:#E4E8EE; --lineSoft:#EFF2F6;
+  --ink:#16212E; --body:#42526B; --mute:#7D8BA1;
+  --navy:#0E2B47; --navyDeep:#091E33; --gold:#C28E0E; --goldSoft:#FBF4E1;
+  --green:#177E46; --greenSoft:#E7F5EE; --amber:#A97408; --amberSoft:#FAF2DE;
+  --red:#BE3A2C; --redSoft:#FAEDEA; --blue:#245C9E; --blueSoft:#EAF1FA;
+  --font-display:'Archivo','Arial Narrow',Arial,sans-serif;
+  --font-body:'Inter','Segoe UI',Arial,Helvetica,sans-serif;
+  --font-data:'JetBrains Mono','SF Mono',Consolas,'Courier New',monospace;
+  --shadow:0 1px 2px rgba(14,43,71,.05);
+  --shadow-lift:0 8px 24px rgba(14,43,71,.12);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--canvas); color:var(--body);
+  font-family:var(--font-body); font-size:13.5px; line-height:1.5;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+.num{font-family:var(--font-data); font-variant-numeric:tabular-nums; letter-spacing:-.01em}
+.dsp{font-family:var(--font-display)}
+button{font-family:inherit}
+a{color:inherit}
+
+/* ---------- Shell / rail / content (§4, §11) ---------- */
+.shell{display:flex; min-height:100vh}
+.rail{
+  width:236px; flex-shrink:0; display:flex; flex-direction:column; gap:6px;
+  padding:26px 18px; color:#fff; min-height:100vh;
+  background:linear-gradient(180deg,var(--navy),var(--navyDeep));
+  position:sticky; top:0; align-self:flex-start;
+}
+.wordmark{
+  font-family:var(--font-display); font-weight:900; font-size:21px; letter-spacing:.12em;
+  display:flex; align-items:center; color:#fff;
+}
+.wordmark .tick{display:inline-block; width:26px; height:3px; background:var(--gold); margin-left:10px}
+.rail .division{
+  font-family:var(--font-display); font-weight:700; font-size:10px; letter-spacing:.14em;
+  text-transform:uppercase; color:rgba(255,255,255,.62); margin:8px 0 20px;
+}
+.navbtn{
+  all:unset; cursor:pointer; display:block; padding:11px 12px; margin:0 -4px;
+  border-left:3px solid transparent; border-radius:0 8px 8px 0;
+  transition:background .15s, border-color .15s;
+}
+.navbtn:hover{background:rgba(255,255,255,.07)}
+.navbtn:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+.navbtn[data-active="true"]{background:rgba(255,255,255,.10); border-left-color:var(--gold)}
+.navbtn .nt{font-family:var(--font-display); font-weight:700; font-size:13.5px; color:#fff}
+.navbtn .ns{font-size:11px; color:rgba(255,255,255,.5); margin-top:2px}
+.rail .meta{
+  margin-top:auto; padding-top:22px; font-size:10.5px; line-height:1.7;
+  color:rgba(255,255,255,.45); border-top:1px solid rgba(255,255,255,.10);
+}
+.content{flex:1; max-width:1160px; padding:30px 36px; width:100%}
+
+/* ---------- Typography roles (§3.3) ---------- */
+.eyebrow{
+  font-family:var(--font-display); font-weight:700; font-size:11px;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--gold);
+  display:block; margin-bottom:12px;
+}
+.eyebrow.mute{color:var(--mute)} .eyebrow.red{color:var(--red)}
+.page-h{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:22px; flex-wrap:wrap}
+.page-title{font-family:var(--font-display); font-weight:800; font-size:26px; color:var(--ink); margin:0; line-height:1.1}
+.page-sub{font-size:13px; color:var(--mute); margin-top:6px; max-width:640px}
+.save-status{font-size:11.5px; color:var(--mute)}
+.save-status .num{font-size:11.5px}
+
+/* ---------- Card / chip / dot (§3.4, Appendix B) ---------- */
+.card{background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow)}
+.card.pad{padding:20px}
+.card.lift{transition:box-shadow .15s ease, transform .15s ease}
+.card.lift:hover{box-shadow:var(--shadow-lift); transform:translateY(-1px)}
+.stack{display:flex; flex-direction:column; gap:20px}
+.chip{
+  display:inline-flex; align-items:center; gap:5px; border-radius:999px; padding:3px 9px;
+  font-family:var(--font-display); font-weight:800; font-size:10.5px; letter-spacing:.08em;
+  white-space:nowrap;
+}
+.chip.R{background:var(--redSoft); color:var(--red)}
+.chip.A{background:var(--amberSoft); color:var(--amber)}
+.chip.G{background:var(--greenSoft); color:var(--green)}
+.chip.info{background:var(--blueSoft); color:var(--blue)}
+.chip.gate{background:var(--blueSoft); color:var(--blue); font-size:9px; padding:2px 6px; letter-spacing:.1em}
+.dot{width:9px; height:9px; border-radius:50%; flex-shrink:0; display:inline-block}
+.dot.G{background:var(--green)} .dot.A{background:var(--amber)} .dot.R{background:var(--red)}
+.dot.none{background:transparent; border:1.5px solid var(--line)}
+
+/* ============================================================
+   §3.5 HEAT GAUGE — the signature element
+   ============================================================ */
+.gauge{display:flex; gap:32px; align-items:center; padding:22px 24px}
+.gauge .left{flex-shrink:0; min-width:190px}
+.gauge .fig{font-family:var(--font-display); font-weight:900; font-size:56px; line-height:.95; color:var(--ink); margin:6px 0 4px}
+.gauge .cov{font-size:11.5px; color:var(--mute)}
+.gauge .right{flex:1; min-width:0}
+.gauge-track{
+  position:relative; height:14px; border-radius:999px; overflow:visible;
+  background:linear-gradient(90deg,var(--red),var(--amber) 55%,var(--green) 80%); opacity:1;
+}
+.gauge-track::before{
+  content:''; position:absolute; inset:0; border-radius:999px;
+  background:linear-gradient(90deg,var(--red),var(--amber) 55%,var(--green) 80%); opacity:.18;
+}
+.gauge-fill{
+  position:absolute; top:0; left:0; height:14px; border-radius:999px;
+  background:linear-gradient(90deg,var(--navy),var(--gold)); width:0;
+  transition:width .5s ease; z-index:2;
+}
+.gauge-tick{position:absolute; top:-4px; width:2px; height:22px; background:var(--ink); opacity:.35; z-index:3}
+.gauge-legend{display:flex; flex-wrap:wrap; gap:16px; margin-top:16px; font-size:12px; color:var(--body)}
+.gauge-legend span{display:inline-flex; align-items:center; gap:7px}
+.gauge-legend .num{font-size:12.5px; color:var(--ink); font-weight:600}
+
+/* ---------- §8.3 Decision docket ---------- */
+.docket-row{display:flex; align-items:flex-start; gap:14px; padding:13px 4px; border-bottom:1px solid var(--lineSoft)}
+.docket-row:last-child{border-bottom:0}
+.docket-row .idx{font-family:var(--font-data); font-weight:600; color:var(--navy); width:22px; flex-shrink:0; font-size:12.5px; padding-top:1px}
+.docket-row .did{font-family:var(--font-display); font-weight:700; color:var(--ink); width:62px; flex-shrink:0; font-size:13px}
+.docket-row .dtx{flex:1; font-size:13.5px; color:var(--body); min-width:180px}
+.docket-row .dpr{flex-shrink:0}
+.docket-row .down{width:120px; flex-shrink:0; text-align:right; font-size:12px; color:var(--mute)}
+
+/* ---------- §8.4 Risk grid ---------- */
+.risk-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px}
+.risk-card{display:flex; flex-direction:column; padding:18px}
+.risk-card .rt{font-family:var(--font-display); font-weight:800; font-size:15px; color:var(--ink); margin:0 0 8px}
+.risk-card .rd{font-size:12.5px; line-height:1.55; color:var(--body); margin:0 0 16px}
+.ask{
+  margin-top:auto; background:var(--goldSoft); border-left:3px solid var(--gold);
+  border-radius:0 6px 6px 0; padding:9px 12px; font-size:12.5px; color:var(--ink); line-height:1.5;
+}
+.ask .lbl{font-family:var(--font-display); font-weight:700; font-size:10px; letter-spacing:.1em; color:var(--gold); text-transform:uppercase; display:block; margin-bottom:3px}
+
+/* ---------- §8.5 / §8.6 two-up ---------- */
+.two-up{display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start}
+.exc-row{display:flex; align-items:center; gap:11px; padding:10px 4px; border-bottom:1px solid var(--lineSoft)}
+.exc-row:last-child{border-bottom:0}
+.exc-row .eid{font-family:var(--font-display); font-weight:700; color:var(--ink); width:104px; flex-shrink:0; font-size:12.5px}
+.exc-row .enm{flex:1; font-size:12.5px; color:var(--body); min-width:0}
+.exc-row .eac{font-family:var(--font-data); font-size:12.5px; color:var(--ink); font-weight:600; flex-shrink:0}
+.exc-row .evt{font-size:11px; color:var(--mute); flex-shrink:0; width:92px; text-align:right}
+.exc-empty{font-size:12.5px; color:var(--mute); padding:14px 4px; line-height:1.6}
+.exposure-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.tile{background:var(--surface); border:1px solid var(--line); border-top-width:3px; border-radius:8px; padding:14px 15px}
+.tile.R{border-top-color:var(--red)} .tile.A{border-top-color:var(--amber)} .tile.G{border-top-color:var(--green)} .tile.info{border-top-color:var(--blue)}
+.tile .tl{font-family:var(--font-display); font-weight:700; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--mute)}
+.tile .tf{font-family:var(--font-display); font-weight:900; font-size:24px; color:var(--ink); margin:7px 0 3px; line-height:1}
+.tile .tc{font-size:11.5px; color:var(--mute)}
+
+/* ---------- §8.7 quarantine / §9.6 footer ---------- */
+.quarantine{font-size:11.5px; color:var(--mute); line-height:1.6; border-top:1px dashed var(--line); padding-top:16px; margin-top:4px}
+.global-footer{font-size:10.5px; color:var(--mute); line-height:1.7; border-top:1px solid var(--line); padding-top:18px; margin-top:32px}
+
+/* ============================================================
+   §9.2 Tab bar  /  §9.3 Score grid
+   ============================================================ */
+.tabbar{display:flex; gap:2px; border-bottom:1px solid var(--line); margin-bottom:20px; overflow-x:auto; scrollbar-width:thin}
+.tab{
+  all:unset; cursor:pointer; padding:11px 14px; white-space:nowrap; color:var(--mute);
+  font-family:var(--font-display); font-weight:700; font-size:12.5px; letter-spacing:.03em;
+  border-bottom:3px solid transparent; margin-bottom:-1px; display:flex; align-items:center; gap:7px;
+  transition:color .15s;
+}
+.tab:hover{color:var(--body)}
+.tab:focus-visible{outline:2px solid var(--blue); outline-offset:-2px; border-radius:4px}
+.tab[aria-current="true"]{color:var(--navy); border-bottom-color:var(--gold)}
+.tab .tcomp{font-family:var(--font-data); font-weight:700; font-size:11.5px; color:var(--gold)}
+
+.grid-wrap{max-height:560px; overflow:auto; border-radius:10px}
+table{width:100%; border-collapse:collapse}
+thead th{
+  font-family:var(--font-display); font-weight:800; font-size:10.5px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--mute); text-align:left; padding:11px 12px;
+  border-bottom:2px solid var(--line); background:var(--surface); position:sticky; top:0; z-index:5;
+}
+thead th.r{text-align:right} thead th.c{text-align:center}
+tbody td{padding:9px 12px; border-bottom:1px solid var(--lineSoft); font-size:12.5px; color:var(--body); vertical-align:middle}
+tbody tr.zebra:nth-child(even) td{background:#FAFBFC}
+tbody tr.row:hover td{background:rgba(234,241,250,.55); transition:background .12s}
+tr.band td{
+  background:var(--lineSoft); font-family:var(--font-display); font-weight:700; font-size:11px;
+  letter-spacing:.08em; text-transform:uppercase; color:var(--mute); padding:8px 12px;
+}
+tr.band .bw{float:right; font-family:var(--font-data); font-weight:700; color:var(--body)}
+td.kid{white-space:nowrap}
+td.kid .kidlbl{font-family:var(--font-display); font-weight:700; color:var(--ink); font-size:12.5px}
+td.num,th.num{font-family:var(--font-data); font-variant-numeric:tabular-nums}
+.rt-r{text-align:right} .ct{text-align:center}
+tr.monitor td{opacity:.72}
+tr.monitor td .kidlbl{font-weight:700}
+.mon-suffix{font-family:var(--font-body); font-weight:500; font-size:10.5px; color:var(--mute); margin-left:6px; letter-spacing:.02em}
+input.cell{
+  width:96px; font-family:var(--font-data); font-size:12.5px; padding:6px 8px;
+  border:1px solid var(--line); border-radius:6px; background:#FBFCFD; color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+input.cell::placeholder{color:var(--mute); opacity:.7}
+input.cell:focus{outline:2px solid var(--blue); outline-offset:-1px; background:#fff}
+.score-cell{font-family:var(--font-data); font-size:14px; font-weight:600}
+.score-cell.G{color:var(--green)} .score-cell.A{color:var(--amber)} .score-cell.R{color:var(--red)} .score-cell.none{color:var(--mute)}
+.pct-hint{display:block; font-size:11px; color:var(--amber); margin-top:3px}
+.grid-foot{font-size:12px; color:var(--mute); line-height:1.6; padding:14px 2px 0; border-top:1px solid var(--line); margin-top:12px}
+
+/* ---------- §9.4 Programme / §9.5 Supply shared ---------- */
+.grid-2{display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:20px; align-items:start}
+.st-chip{display:inline-block}
+.st-chip.pulse{animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(169,116,8,.35)}50%{box-shadow:0 0 0 5px rgba(169,116,8,0)}}
+.bar-row{display:flex; align-items:center; gap:12px; padding:9px 0}
+.bar-row .blbl{width:78px; flex-shrink:0; font-size:12px; color:var(--body)}
+.bar-track{flex:1; height:8px; background:var(--lineSoft); border-radius:999px; overflow:hidden; min-width:60px}
+.bar-fill{height:8px; border-radius:999px}
+.bar-fill.G{background:var(--green)} .bar-fill.A{background:var(--amber)} .bar-fill.R{background:var(--red)} .bar-fill.blue{background:var(--blue)}
+.bar-row .bval{width:56px; flex-shrink:0; text-align:right; font-family:var(--font-data); font-size:12px; font-weight:600; color:var(--ink)}
+.keyperson{border-left:4px solid var(--red); padding:16px 18px}
+.keyperson p{margin:8px 0 0; font-size:12.5px; line-height:1.55; color:var(--body)}
+.tiles-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px}
+.blocker{background:var(--redSoft); border:1px solid rgba(190,58,44,.33); border-radius:8px; padding:13px 16px; font-size:13px; color:var(--ink); display:flex; align-items:center; gap:10px}
+.blocker .blbl2{font-family:var(--font-display); font-weight:800; font-size:11px; letter-spacing:.08em; color:var(--red)}
+
+/* ---------- Utilities ---------- */
+.mt0{margin-top:0}
+.sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
+
+/* ============================================================
+   §11 RESPONSIVE
+   ============================================================ */
+@media(max-width:920px){
+  .shell{flex-direction:column}
+  .rail{width:100%; min-height:0; position:static; flex-direction:row; align-items:center; gap:14px; overflow-x:auto; padding:12px 16px}
+  .rail .wordmark{font-size:18px}
+  .rail .division{display:none}
+  .rail .navbtn{margin:0; border-left:0; border-bottom:3px solid transparent; border-radius:8px 8px 0 0; padding:8px 12px; flex-shrink:0}
+  .rail .navbtn[data-active="true"]{border-left-color:transparent; border-bottom-color:var(--gold)}
+  .rail .navbtn .ns{display:none}
+  .rail .meta{display:none}
+  .content{padding:22px 16px}
+  .two-up{grid-template-columns:1fr}
+  .table-scroll{overflow-x:auto}
+}
+@media(max-width:480px){
+  .gauge{flex-direction:column; align-items:stretch; gap:18px}
+  .gauge .fig{font-size:40px}
+  .exposure-grid{grid-template-columns:1fr}
+  .tiles-row{grid-template-columns:1fr}
+  .docket-row{flex-wrap:wrap}
+  .docket-row .down{width:100%; text-align:left; padding-left:36px}
+  .docket-row .dtx{min-width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important; animation:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app" class="shell"></div>
+
+<script>
+"use strict";
+/* ============================================================================
+   HADEED PT&M — Executive Performance Dashboard
+   Build to PTM-DASH-SPEC-001 Rev.1. Two views, one dataset, one engine (§0.4).
+   ============================================================================ */
+
+/* -------------------------------------------------------------
+   §6 / Appendix A — THE COMPLETE VERIFIED KPI DATASET (verbatim)
+   ------------------------------------------------------------- */
+const KPI_DATA = {
+  "DIV": [
+    {id:"DIV-S01", persp:"Safety & Compliance", name:"Fatality / LTI gate", w:0.08, dir:"Zero", unit:"Count", G:0, H:0, I:0, J:1, act:null},
+    {id:"DIV-S02", persp:"Safety & Compliance", name:"Critical PTW/LOTO deviation rate", w:0.06, dir:"Lower", unit:"Percent", G:null, H:null, I:null, J:null, act:null},
+    {id:"DIV-S03", persp:"Safety & Compliance", name:"Overdue high-risk corrective actions", w:0.06, dir:"Zero", unit:"Count", G:0, H:0, I:1, J:2, act:null},
+    {id:"DIV-B01", persp:"Business & Financial", name:"Absolute controllable cost variance", w:0.06, dir:"Lower", unit:"Percent", G:0.02, H:0.05, I:0.08, J:0.1, act:null},
+    {id:"DIV-B02", persp:"Business & Financial", name:"Forecast accuracy", w:0.05, dir:"Lower", unit:"Percent", G:0.02, H:0.05, I:0.08, J:0.1, act:null},
+    {id:"DIV-B03", persp:"Business & Financial", name:"CAPEX cash-flow variance", w:0.05, dir:"Lower", unit:"Percent", G:null, H:null, I:null, J:null, act:null},
+    {id:"DIV-B04", persp:"Business & Financial", name:"Benefits realized", w:0.04, dir:"Higher", unit:"Percent", G:null, H:null, I:null, J:null, act:null},
+    {id:"DIV-D01", persp:"Delivery & Readiness", name:"Portfolio milestone adherence", w:0.07, dir:"Higher", unit:"Percent", G:0.95, H:0.9, I:0.85, J:0.75, act:null},
+    {id:"DIV-D02", persp:"Delivery & Readiness", name:"TA duration variance", w:0.05, dir:"Lower", unit:"Percent", G:null, H:null, I:null, J:null, act:null},
+    {id:"DIV-D03", persp:"Delivery & Readiness", name:"Project schedule performance index", w:0.05, dir:"Higher", unit:"Index", G:1.05, H:0.95, I:0.9, J:0.8, act:null},
+    {id:"DIV-D04", persp:"Delivery & Readiness", name:"Critical material readiness", w:0.04, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"DIV-D05", persp:"Delivery & Readiness", name:"Committed work completed on time", w:0.04, dir:"Higher", unit:"Percent", G:null, H:null, I:null, J:null, act:null},
+    {id:"DIV-Q01", persp:"Reliability & Quality", name:"Rework rate", w:0.05, dir:"Lower", unit:"Percent", G:0.01, H:0.02, I:0.03, J:0.05, act:null},
+    {id:"DIV-Q02", persp:"Reliability & Quality", name:"Weekly schedule compliance", w:0.05, dir:"Higher", unit:"Percent", G:0.9, H:0.85, I:0.8, J:0.7, act:null},
+    {id:"DIV-Q03", persp:"Reliability & Quality", name:"Critical PM compliance", w:0.04, dir:"Higher", unit:"Percent", G:1, H:1, I:0.98, J:0.95, act:null},
+    {id:"DIV-Q04", persp:"Reliability & Quality", name:"Critical punch items closed before start/TCCC", w:0.03, dir:"Higher", unit:"Percent", G:1, H:1, I:0.98, J:0.95, act:null},
+    {id:"DIV-Q05", persp:"Reliability & Quality", name:"Repeat failure / defect rate", w:0.03, dir:"Lower", unit:"Percent", G:null, H:null, I:null, J:null, act:null},
+    {id:"DIV-G01", persp:"Governance & People", name:"Governance actions closed on time", w:0.04, dir:"Higher", unit:"Percent", G:0.95, H:0.9, I:0.8, J:0.7, act:null},
+    {id:"DIV-G02", persp:"Governance & People", name:"KPI data on time and first-pass accepted", w:0.04, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"DIV-G03", persp:"Governance & People", name:"Competency / authorization coverage", w:0.04, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"DIV-G04", persp:"Governance & People", name:"Lessons actions implemented", w:0.03, dir:"Higher", unit:"Percent", G:0.95, H:0.9, I:0.8, J:0.7, act:null},
+    {id:"SRC-K11", persp:"Source Monitor", name:"Capital material availability", w:0, dir:"Higher", unit:"Percent", G:null, H:null, I:null, J:null, act:0.194},
+    {id:"SRC-K12", persp:"Source Monitor", name:"NLAG availability", w:0, dir:"Higher", unit:"Percent", G:1, H:0.95, I:0.85, J:0.7, act:0.908},
+    {id:"SRC-K14", persp:"Source Monitor", name:"Portfolio TA external-services cost vs budget", w:0, dir:"Lower", unit:"Percent", G:0.98, H:1, I:1.05, J:1.1, act:1.002},
+    {id:"SRC-K18", persp:"Source Monitor", name:"Open-item count", w:0, dir:"Zero", unit:"Count", G:0, H:0, I:2, J:5, act:10}
+  ],
+  "TA SP/DR": [
+    {id:"TAS-01", persp:"TA Planning SPDR", name:"Safety readiness gate", w:0.15, dir:"Zero", unit:"Count", G:0, H:0, I:0, J:1, act:null},
+    {id:"TAS-02", persp:"TA Planning SPDR", name:"Milestone gate compliance", w:0.15, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"TAS-03", persp:"TA Planning SPDR", name:"Scope freeze integrity", w:0.12, dir:"Lower", unit:"Percent", G:0.05, H:0.1, I:0.12, J:0.15, act:null},
+    {id:"TAS-04", persp:"TA Planning SPDR", name:"Job-plan readiness", w:0.12, dir:"Higher", unit:"Percent", G:1, H:0.95, I:0.9, J:0.8, act:null},
+    {id:"TAS-05", persp:"TA Planning SPDR", name:"Material kitting readiness", w:0.12, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"TAS-06", persp:"TA Planning SPDR", name:"Schedule logic and data quality", w:0.08, dir:"Higher", unit:"Percent", G:1, H:0.95, I:0.9, J:0.8, act:null},
+    {id:"TAS-07", persp:"TA Planning SPDR", name:"High-risk action closure", w:0.08, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"TAS-08", persp:"TA Planning SPDR", name:"TA duration variance", w:0.08, dir:"Lower", unit:"Percent", G:null, H:null, I:null, J:null, act:null},
+    {id:"TAS-09", persp:"TA Planning SPDR", name:"Post-TA closeout action closure", w:0.05, dir:"Higher", unit:"Percent", G:0.95, H:0.9, I:0.8, J:0.7, act:null},
+    {id:"TAS-10", persp:"TA Planning SPDR", name:"Reporting data quality", w:0.05, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"SRC-K02", persp:"TA Planning SPDR", name:"WO creation versus notifications", w:0, dir:"Higher", unit:"Percent", G:null, H:null, I:null, J:null, act:0.297}
+  ],
+  "TA RM": [
+    {id:"TAR-01", persp:"TA Planning RM", name:"Safety readiness gate", w:0.15, dir:"Zero", unit:"Count", G:0, H:0, I:0, J:1, act:null},
+    {id:"TAR-02", persp:"TA Planning RM", name:"Milestone gate compliance", w:0.15, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"TAR-03", persp:"TA Planning RM", name:"Scope freeze integrity", w:0.12, dir:"Lower", unit:"Percent", G:0.05, H:0.1, I:0.12, J:0.15, act:null},
+    {id:"TAR-04", persp:"TA Planning RM", name:"Job-plan readiness", w:0.12, dir:"Higher", unit:"Percent", G:1, H:0.95, I:0.9, J:0.8, act:null},
+    {id:"TAR-05", persp:"TA Planning RM", name:"Material kitting readiness", w:0.12, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"TAR-06", persp:"TA Planning RM", name:"Schedule logic and data quality", w:0.08, dir:"Higher", unit:"Percent", G:1, H:0.95, I:0.9, J:0.8, act:null},
+    {id:"TAR-07", persp:"TA Planning RM", name:"High-risk action closure", w:0.08, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"TAR-08", persp:"TA Planning RM", name:"TA duration variance", w:0.08, dir:"Lower", unit:"Percent", G:null, H:null, I:null, J:null, act:null},
+    {id:"TAR-09", persp:"TA Planning RM", name:"Post-TA closeout action closure", w:0.05, dir:"Higher", unit:"Percent", G:0.95, H:0.9, I:0.8, J:0.7, act:null},
+    {id:"TAR-10", persp:"TA Planning RM", name:"Reporting data quality", w:0.05, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"SRC-K03", persp:"TA Planning RM", name:"PM06 work-order release rate", w:0, dir:"Higher", unit:"Percent", G:null, H:null, I:null, J:null, act:0.166},
+    {id:"SRC-K04", persp:"TA Planning RM", name:"Rev.22 change-validation items open", w:0, dir:"Zero", unit:"Count", G:0, H:0, I:2, J:3, act:6}
+  ],
+  "PROJECTS": [
+    {id:"PRJ-01", persp:"Projects", name:"Safety / PSSR gate", w:0.15, dir:"Zero", unit:"Count", G:0, H:0, I:0, J:1, act:null},
+    {id:"PRJ-02", persp:"Projects", name:"Gate deliverable compliance", w:0.1, dir:"Higher", unit:"Percent", G:1, H:0.95, I:0.9, J:0.8, act:null},
+    {id:"PRJ-03", persp:"Projects", name:"Schedule performance index", w:0.12, dir:"Higher", unit:"Index", G:1.05, H:0.95, I:0.9, J:0.8, act:null},
+    {id:"PRJ-04", persp:"Projects", name:"Cost variance", w:0.1, dir:"Lower", unit:"Percent", G:0.05, H:0.1, I:0.12, J:0.15, act:null},
+    {id:"PRJ-05", persp:"Projects", name:"Forecast accuracy", w:0.08, dir:"Lower", unit:"Percent", G:0.02, H:0.05, I:0.08, J:0.1, act:null},
+    {id:"PRJ-06", persp:"Projects", name:"Procurement cycle compliance", w:0.1, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"PRJ-07", persp:"Projects", name:"Change-control compliance", w:0.08, dir:"Higher", unit:"Percent", G:1, H:1, I:0.98, J:0.95, act:null},
+    {id:"PRJ-08", persp:"Projects", name:"Financial closure within 3 months", w:0.1, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"PRJ-09", persp:"Projects", name:"Aged backlog ratio", w:0.07, dir:"Lower", unit:"Percent", G:0.01, H:0.02, I:0.03, J:0.05, act:null},
+    {id:"PRJ-10", persp:"Projects", name:"Quality dossier first-pass acceptance", w:0.1, dir:"Higher", unit:"Percent", G:1, H:0.95, I:0.9, J:0.8, act:null},
+    {id:"SRC-K05", persp:"Projects", name:"PO coverage of released PRs", w:0, dir:"Higher", unit:"Percent", G:1, H:0.95, I:0.85, J:0.7, act:0.864},
+    {id:"SRC-K06", persp:"Projects", name:"PR to PO cycle time", w:0, dir:"Lower", unit:"Days", G:45, H:45, I:75, J:120, act:120},
+    {id:"SRC-K07", persp:"Projects", name:"TA external-services cost vs budget", w:0, dir:"Lower", unit:"Percent", G:0.98, H:1, I:1.05, J:1.1, act:1.002}
+  ],
+  "ONSITE": [
+    {id:"ONS-01", persp:"Onsite Services", name:"Safety gate", w:0.15, dir:"Zero", unit:"Count", G:0, H:0, I:0, J:1, act:null},
+    {id:"ONS-02", persp:"Onsite Services", name:"Weekly schedule compliance", w:0.12, dir:"Higher", unit:"Percent", G:0.9, H:0.85, I:0.8, J:0.7, act:null},
+    {id:"ONS-03", persp:"Onsite Services", name:"PM/PdM compliance", w:0.12, dir:"Higher", unit:"Percent", G:1, H:0.95, I:0.9, J:0.85, act:null},
+    {id:"ONS-04", persp:"Onsite Services", name:"Emergency / break-in work rate", w:0.08, dir:"Lower", unit:"Percent", G:null, H:null, I:null, J:null, act:null},
+    {id:"ONS-05", persp:"Onsite Services", name:"Planning estimate error", w:0.1, dir:"Lower", unit:"Percent", G:0.05, H:0.1, I:0.15, J:0.2, act:null},
+    {id:"ONS-06", persp:"Onsite Services", name:"Rework rate", w:0.1, dir:"Lower", unit:"Percent", G:0.01, H:0.02, I:0.03, J:0.05, act:null},
+    {id:"ONS-07", persp:"Onsite Services", name:"Work-order history quality", w:0.08, dir:"Higher", unit:"Percent", G:1, H:0.95, I:0.9, J:0.8, act:null},
+    {id:"ONS-08", persp:"Onsite Services", name:"Productive utilization", w:0.08, dir:"Higher", unit:"Percent", G:null, H:null, I:null, J:null, act:null},
+    {id:"ONS-09", persp:"Onsite Services", name:"Repeat failure / defect rate", w:0.07, dir:"Lower", unit:"Percent", G:null, H:null, I:null, J:null, act:null},
+    {id:"ONS-10", persp:"Onsite Services", name:"Plant service commitment", w:0.1, dir:"Higher", unit:"Percent", G:0.95, H:0.9, I:0.8, J:0.7, act:null}
+  ],
+  "OFFICE": [
+    {id:"OFC-01", persp:"Office Performance", name:"Report timeliness", w:0.12, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"OFC-02", persp:"Office Performance", name:"Data first-pass acceptance", w:0.1, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"OFC-03", persp:"Office Performance", name:"Two-analyst reconciliation", w:0.1, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"OFC-04", persp:"Office Performance", name:"Forecast accuracy", w:0.12, dir:"Lower", unit:"Percent", G:0.02, H:0.05, I:0.08, J:0.1, act:null},
+    {id:"OFC-05", persp:"Office Performance", name:"Material variance explanation", w:0.1, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"OFC-06", persp:"Office Performance", name:"Governance action closure", w:0.1, dir:"Higher", unit:"Percent", G:0.95, H:0.9, I:0.8, J:0.7, act:null},
+    {id:"OFC-07", persp:"Office Performance", name:"Overdue decisions beyond safe date", w:0.08, dir:"Zero", unit:"Count", G:0, H:0, I:1, J:2, act:null},
+    {id:"OFC-08", persp:"Office Performance", name:"Critical master-data exceptions", w:0.08, dir:"Zero", unit:"Count", G:0, H:0, I:1, J:2, act:null},
+    {id:"OFC-09", persp:"Office Performance", name:"Evidence request closure", w:0.1, dir:"Higher", unit:"Percent", G:0.95, H:0.9, I:0.8, J:0.7, act:null},
+    {id:"OFC-10", persp:"Office Performance", name:"Stakeholder response commitment", w:0.1, dir:"Higher", unit:"Percent", G:0.95, H:0.9, I:0.8, J:0.7, act:null}
+  ],
+  "SHEM": [
+    {id:"SHM-01", persp:"SHEM Assurance", name:"Fatality / LTI gate", w:0.2, dir:"Zero", unit:"Count", G:0, H:0, I:0, J:1, act:null},
+    {id:"SHM-02", persp:"SHEM Assurance", name:"Planned assurance completed", w:0.15, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"SHM-03", persp:"SHEM Assurance", name:"Critical-control conformance", w:0.15, dir:"Higher", unit:"Percent", G:1, H:1, I:0.98, J:0.95, act:null},
+    {id:"SHM-04", persp:"SHEM Assurance", name:"High-risk finding closure", w:0.15, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"SHM-05", persp:"SHEM Assurance", name:"Contractor SHEM readiness", w:0.1, dir:"Higher", unit:"Percent", G:1, H:1, I:0.98, J:0.95, act:null},
+    {id:"SHM-06", persp:"SHEM Assurance", name:"PSSR / start-up readiness", w:0.1, dir:"Higher", unit:"Percent", G:1, H:1, I:0.98, J:0.95, act:null},
+    {id:"SHM-07", persp:"SHEM Assurance", name:"Repeat finding rate", w:0.08, dir:"Lower", unit:"Percent", G:null, H:null, I:null, J:null, act:null},
+    {id:"SHM-08", persp:"SHEM Assurance", name:"Safety-data timeliness", w:0.07, dir:"Higher", unit:"Percent", G:1, H:1, I:0.95, J:0.9, act:null},
+    {id:"SRC-K13-DRC", persp:"SHEM Assurance", name:"EHSS package completion — DR-C", w:0, dir:"Higher", unit:"Percent", G:1, H:0.9, I:0.7, J:0.5, act:0.9},
+    {id:"SRC-K13-HSM", persp:"SHEM Assurance", name:"EHSS package completion — HSM", w:0, dir:"Higher", unit:"Percent", G:1, H:0.9, I:0.7, J:0.5, act:0.79},
+    {id:"SRC-K13-SPLP1", persp:"SHEM Assurance", name:"EHSS package completion — SPLP-1", w:0, dir:"Higher", unit:"Percent", G:1, H:0.9, I:0.7, J:0.5, act:0.75},
+    {id:"SRC-K13-RM2", persp:"SHEM Assurance", name:"EHSS package completion — RM-2", w:0, dir:"Higher", unit:"Percent", G:1, H:0.9, I:0.7, J:0.5, act:0.3}
+  ]
+};
+
+const SHEET_KEYS = ["DIV","TA SP/DR","TA RM","PROJECTS","ONSITE","OFFICE","SHEM"]; // §5.3 exact order
+const TABS = SHEET_KEYS.concat(["TA PROGRAMME","SUPPLY"]);                          // §9.2
+const GATE_IDS = new Set(["DIV-S01","TAS-01","TAR-01","PRJ-01","ONS-01","SHM-01"]); // §23 gates
+// §6.8 — the exactly-twelve weighted KPIs awaiting a target baseline (BASELINE REQ.)
+const BASELINE_REQ = new Set(["DIV-S02","DIV-B03","DIV-B04","DIV-D02","DIV-D05","DIV-Q05","TAS-08","TAR-08","ONS-04","ONS-08","ONS-09","SHM-07"]);
+
+/* -------------------------------------------------------------
+   §8 Director view — hard-coded content (verified, do not invent)
+   ------------------------------------------------------------- */
+const DOCKET = [ // §8.3
+  {n:"01", id:"DM-1",   item:"Sign Decision Memorandum — gates all eleven evidence requests", pr:"CRITICAL", owner:"Director"},
+  {n:"02", id:"SRC-01", item:"Signed org chart + 375/387 establishment reconciliation", pr:"CRITICAL", owner:"HR/OD"},
+  {n:"03", id:"SRC-02", item:"Official MAS/DoA and SAP release strategy", pr:"CRITICAL", owner:"Finance / Director"},
+  {n:"04", id:"SRC-06", item:"Mega/Growth Project governance standard", pr:"CRITICAL", owner:"VP / Projects"},
+  {n:"05", id:"DR-C",   item:"Approve SOW — unblock all pending DR-C DRE services", pr:"CRITICAL", owner:"Director / Projects"},
+  {n:"06", id:"O-20",   item:"Administrator title & career-line ruling (GC A5 vs A4/A47; Manufacturing vs Administration line)", pr:"HIGH", owner:"Director / HR"},
+  {n:"07", id:"O-14",   item:"Supervisor Electrical accountability weights at 95% — approve correction basis", pr:"MEDIUM", owner:"Director"},
+  {n:"08", id:"O-11",   item:"SAR 128.7M portfolio figure — source or kill", pr:"MEDIUM", owner:"Finance / Analysts"}
+];
+const RISKS = [ // §8.4
+  {t:"Procurement cycle 2.7× standard", d:"120 days actual vs the 45-day KPI — the dominant readiness-failure driver programme-wide (not a formula error in ROP/Max models).", a:"Direct Procurement to a corrective plan with monthly cycle-time reporting to TASC."},
+  {t:"Capital materials at 19.4%", d:"20 of 103 items available, 4 overdue, 70 in transit — against the BM-1 (15-Aug) and SPLP-1 (15-Sep) windows.", a:"Expedite ruling; weekly delivery tracking on critical items."},
+  {t:"RM-2 EHSS at 30%", d:"Lowest EHSS package completion in the portfolio against a 90% target.", a:"SHEM Assurance recovery plan within two weeks."},
+  {t:"SPLP-1 on a verbal date", d:"The 45-day event — largest remaining in 2026 — is anchored to a verbal 15-Sep start.", a:"Confirm in writing via TASC before mobilization commitments."},
+  {t:"PM06 release at 16.6%", d:"497 of 2,501 internal work orders released — RM readiness exposure.", a:"RM Planning weekly release ramp reported to TASC."},
+  {t:"Five single-point planners", d:"DR-C, HSM/BM-1, SPLP-1/DR-E, RM-2/HSL and RM-1 are each carried by one named engineer with no named backup.", a:"Approve named-backup assignment per event."}
+];
+const EXPOSURE = [ // §8.6 — exact literals
+  {label:"TA external services", figure:"100.2%", caption:"SAR 50.5M vs 50.4M", tone:"A"},
+  {label:"Procurement cycle", figure:"120d", caption:"vs 45-day KPI", tone:"R"},
+  {label:"Capital materials", figure:"19.4%", caption:"4 overdue", tone:"R"},
+  {label:"NLAG delivered", figure:"90.8%", caption:"44 in transit", tone:"A"},
+  {label:"EHSS · RM-2", figure:"30%", caption:"target 90%", tone:"R"},
+  {label:"Open O-items", figure:"10", caption:"Master State Rev.32", tone:"A"}
+];
+
+/* -------------------------------------------------------------
+   §9.4 Programme + §9.5 Supply — verified constants
+   ------------------------------------------------------------- */
+const SCHEDULE = [ // §9.4
+  {plant:"DR-D",   start:"01 Jan 26",           dur:"—",   status:"Complete",           tone:"G"},
+  {plant:"HSPM",   start:"Feb 26",              dur:"—",   status:"Complete",           tone:"G"},
+  {plant:"SPLP-2", start:"Jan–Feb 26",          dur:"—",   status:"Complete",           tone:"G"},
+  {plant:"DR-C",   start:"12 Apr 26",           dur:"20d", status:"Closeout",           tone:"G"},
+  {plant:"HSM",    start:"29 Apr 26",           dur:"18d", status:"Closeout",           tone:"G"},
+  {plant:"RM-2",   start:"06 May 26",           dur:"18d", status:"Closeout",           tone:"G"},
+  {plant:"RM-1",   start:"01 Jul 26",           dur:"18d", status:"LIVE",               tone:"A", live:true},
+  {plant:"BM-1",   start:"15 Aug 26",           dur:"21d", status:"Validation pending", tone:"A"},
+  {plant:"SPLP-1", start:"15 Sep 26 · verbal",  dur:"45d", status:"Confirmed",          tone:"A"},
+  {plant:"HSL",    start:"20 Sep 26",           dur:"7d",  status:"Validation pending", tone:"A"},
+  {plant:"SPFP",   start:"03 Nov 26",           dur:"6d",  status:"Validation pending", tone:"A"},
+  {plant:"DR-E",   start:"01 Jan 27",           dur:"36d", status:"Validation pending", tone:"A"}
+];
+const EHSS = [ // §9.4 (target 90%)
+  {label:"DR-C", pct:90}, {label:"HSM", pct:79}, {label:"SPLP-1", pct:75}, {label:"RM-2", pct:30}
+];
+const SUPPLY_TILES = [ // §9.5 row 1
+  {label:"PRs released", figure:"66 / 66",     caption:"fully released",     tone:"G"},
+  {label:"POs issued",   figure:"57",          caption:"86.4% coverage",     tone:"A"},
+  {label:"Under process",figure:"9",           caption:"PRs in process",     tone:"A"},
+  {label:"Cost vs budget",figure:"50.5 / 50.4",caption:"SAR M · 100.2%",     tone:"A"},
+  {label:"Cycle time",   figure:"120d",        caption:"vs 45-day KPI",      tone:"R"}
+];
+const SPEND = [ // §9.5 — normalized to 21.5
+  {label:"HSM", val:21.5}, {label:"DR-C", val:14.9}, {label:"SPLP-1", val:11.2}, {label:"RM-2", val:2.9}
+];
+const MATERIALS = [ // §9.5
+  {stream:"Capital",      position:"20 / 103 available · 70 in transit · 4 overdue", rate:"19.4%", tone:"R"},
+  {stream:"NLAG",         position:"453 / 499 delivered · 44 in transit",            rate:"90.8%", tone:"A"},
+  {stream:"ERSA",         position:"9,312 items",                                     rate:"95.9%", tone:"G"},
+  {stream:"Workshop WOs", position:"272 of 916 notifications · 172 complete",         rate:"29.7%", tone:"A"},
+  {stream:"Internal PM06",position:"497 of 2,501 released",                           rate:"16.6%", tone:"R"}
+];
+
+/* §19 copy deck — verbatim strings (do not paraphrase, §24.8) */
+const COPY = {
+  brand:"HADEED", division:"PT&M · TURNAROUND & PROJECTS",
+  v1t:"Director briefing", v1s:"Decisions · risks · exceptions",
+  v2t:"Sr. Manager console", v2s:"Full scorecards · data entry",
+  meta:["Jul-2026 · Pilot Cycle 1","Workbook Rev.3 basis","Internal use · Not a controlled document"],
+  dirTitle:"Director briefing", dirSub:"Only what needs your signature or direction — everything else is delegated.",
+  srTitle:"Performance console", srSub:"All seven scorecards with live Jul-26 entry, programme, and supply detail.",
+  gaugeEyebrow:"DIVISION COMPOSITE · JUL-26",
+  docketEyebrow:(n)=>"DECISION DOCKET — "+n+" CRITICAL",
+  risksEyebrow:"TOP RISKS — EACH WITH ONE ASK",
+  excEyebrow:"SCORECARD EXCEPTIONS",
+  excEmpty:"No scored exceptions yet — 79 weighted KPIs await the Jul-26 data call.",
+  exposureEyebrow:"EXPOSURE SNAPSHOT",
+  quarantine:"Nothing on this page approves the 375/387 establishment, monetary thresholds, the SAR 128.7M portfolio figure, or Mega/Growth governance — quarantined pending evidence (Decision Memorandum §4).",
+  gridFoot:"Percent KPIs entered as decimals (0.90 = 90%). Unscored where the approved target is missing — route via Target Approvals. Entries persist to your account as a working aid; the controlled record remains the Workbook + Data Quality Log with cited sources.",
+  pctHint:"did you mean 0.90?", baselineChip:"BASELINE REQ.", monSuffix:"· monitor",
+  scheduleEyebrow:"2026 SCHEDULE · REV.22 + VERBAL OVERRIDES",
+  ehssEyebrow:"EHSS PACKAGE COMPLETION · TARGET 90%",
+  keypersonEyebrow:"KEY-PERSON EXPOSURE",
+  keypersonBody:"Five named TA Planning Engineers carry single-point coverage — DR-C, HSM/BM-1, SPLP-1/DR-E, RM-2/HSL, RM-1. No named backups assigned.",
+  blocker:"BLOCKER — DR-C DRE scope: all services pending SOW approval.",
+  spendEyebrow:"SPEND BY AREA · SAR MILLIONS",
+  materialsEyebrow:"MATERIAL READINESS",
+  footer:"HADEED · PT&M Turnaround & Projects Division · Sources: Scorecard Workbook Rev.3 · Evidence Baselines Jul-26 · TA Plan Rev.22 + verbal overrides · Prepared by the Sr. Manager PT&M office · Brand palette approximate pending corporate guide · Working aid — the controlled record is the Workbook and Data Quality Log."
+};
+
+/* ============================================================================
+   §7 SCORING ENGINE — exact spec (must match the Excel workbook)
+   ============================================================================ */
+// §7.1 — includes ruling D-020a (Zero-direction actual of 0 scores 5).
+// D-020b: monitor rows (w===0) excluded from composites/banners (§6.9).
+// D-020c: K-18 open-item count baselined to Master State Rev.31 = 10.
+function score(k, actual){
+  if(actual === null || actual === undefined || actual === '') return null;
+  const a = Number(actual);
+  if(Number.isNaN(a)) return null;
+  if(k.dir !== 'Zero' && (k.H === null || k.H === undefined)) return null; // non-Zero, no target → cannot score
+  if(k.dir === 'Higher') return a >= k.G ? 5 : a >= k.H ? 4 : a >= k.I ? 3 : a >= k.J ? 2 : 1;
+  if(k.dir === 'Lower')  return a <= k.G ? 5 : a <= k.H ? 4 : a <= k.I ? 3 : a <= k.J ? 2 : 1;
+  if(k.dir === 'Zero')   return a === 0 ? 5 : a <= k.I ? 3 : a <= k.J ? 2 : 1; // D-020a
+  return null;
+}
+function ragTone(s){ if(s === null || s === undefined) return null; if(s >= 4) return 'G'; if(s === 3) return 'A'; return 'R'; } // §7.2
+
+/* ---------------- App state (§10.1) ---------------- */
+const state = { view:'DIR', tab:'DIV', entered:{}, saved:'' };
+
+// §7.4 precedence of actuals: non-empty user entry overrides embedded verified actual.
+function effActual(k){
+  const e = state.entered[k.id];
+  if(e !== undefined && e !== '') return e;
+  return k.act; // embedded verified actual, or null
+}
+function rowScore(k){ return score(k, effActual(k)); }
+
+// §7.3 sheet composite + coverage + weighted-row RAG counts (monitors excluded, §6.9)
+function sheetStats(key){
+  const rows = KPI_DATA[key];
+  let num = 0, den = 0, g = 0, a = 0, r = 0, un = 0;
+  for(const k of rows){
+    if(k.w > 0){                       // exact predicate — never substring (§24.4)
+      const s = rowScore(k);
+      if(s === null){ un++; }
+      else {
+        num += k.w * (s / 5);
+        den += k.w;
+        const t = ragTone(s);
+        if(t === 'G') g++; else if(t === 'A') a++; else r++;
+      }
+    }
+  }
+  return { composite: den > 0 ? num / den : null, coverage: den, g:g, a:a, r:r, un:un };
+}
+
+// §8.5 exceptions — every KPI (weighted AND monitor) currently Red/Amber, Red first.
+function computeExceptions(){
+  const out = [];
+  for(const key of SHEET_KEYS){
+    for(const k of KPI_DATA[key]){
+      const s = rowScore(k);
+      const t = ragTone(s);
+      if(t === 'R' || t === 'A') out.push({k:k, key:key, tone:t});
+    }
+  }
+  out.sort((x,y)=> (x.tone === 'R' ? 0 : 1) - (y.tone === 'R' ? 0 : 1)); // stable → Red before Amber
+  return out;
+}
+
+/* ---------------- Formatters (§5.2, §23) ---------------- */
+function fmtPct(v, dec){ return (Number(v) * 100).toFixed(dec === undefined ? 1 : dec) + '%'; }
+function tidy(n){ return (Math.round(Number(n) * 1000) / 1000).toString(); }
+function fmtVal(k, v){ // unit-aware display of an actual/threshold
+  if(v === null || v === undefined || v === '') return '—';
+  const n = Number(v);
+  if(Number.isNaN(n)) return String(v);
+  if(k.unit === 'Percent') return fmtPct(n, 1);
+  if(k.unit === 'Days')    return tidy(n) + 'd';
+  if(k.unit === 'Index')   return n.toFixed(2);
+  return tidy(n); // Count and any other
+}
+function fmtWeight(w){ const p = w * 100; return (Math.abs(p % 1) < 1e-9 ? p.toFixed(0) : p.toFixed(1)) + '%'; }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function slug(s){ return s.replace(/[^A-Za-z0-9]+/g,'-'); }
+
+/* ============================================================================
+   RENDER
+   ============================================================================ */
+const app = document.getElementById('app');
+
+function railHTML(){
+  const nav = (v,t,s)=>`<button class="navbtn" data-view="${v}" data-active="${state.view===v}"
+      aria-label="Switch to ${v==='DIR'?'Director briefing':'Sr. Manager console'}" ${state.view===v?'aria-current="page"':''}>
+      <div class="nt">${esc(t)}</div><div class="ns">${esc(s)}</div></button>`;
+  return `<aside class="rail">
+    <div class="wordmark">${COPY.brand}<span class="tick"></span></div>
+    <div class="division">${esc(COPY.division)}</div>
+    ${nav('DIR', COPY.v1t, COPY.v1s)}
+    ${nav('SR',  COPY.v2t, COPY.v2s)}
+    <div class="meta">${COPY.meta.map(m=>esc(m)).join('<br>')}</div>
+  </aside>`;
+}
+
+function gaugeHTML(){
+  const st = sheetStats('DIV');
+  const c = st.composite;
+  const fig = c === null ? '—' : fmtPct(c, 1);
+  const cov = 'scored coverage ' + Math.round(st.coverage * 100) + '% of weight';
+  const pct = c === null ? 0 : Math.max(0, Math.min(100, c * 100));
+  return `<section class="card"><div class="gauge">
+    <div class="left">
+      <span class="eyebrow">${COPY.gaugeEyebrow}</span>
+      <div class="fig num" id="gauge-fig">${fig}</div>
+      <div class="cov" id="gauge-cov">${cov}</div>
+    </div>
+    <div class="right">
+      <div class="gauge-track" role="img" aria-label="Division composite ${fig}, ${cov}">
+        <div class="gauge-fill" id="gauge-fill" style="width:0%"></div>
+        <div class="gauge-tick" style="left:60%"></div>
+        <div class="gauge-tick" style="left:80%"></div>
+      </div>
+      <div class="gauge-legend" id="gauge-legend">${gaugeLegendHTML(st)}</div>
+    </div>
+  </div></section>`;
+}
+function gaugeLegendHTML(st){
+  return `<span><span class="dot G"></span><span class="num">${st.g}</span>&nbsp;on target</span>
+    <span><span class="dot A"></span><span class="num">${st.a}</span>&nbsp;watch</span>
+    <span><span class="dot R"></span><span class="num">${st.r}</span>&nbsp;off target</span>
+    <span style="color:var(--mute)">·&nbsp;<span class="num">${st.un}</span>&nbsp;awaiting data call</span>`;
+}
+function paintGauge(){ // animate fill to target after the DOM exists
+  const st = sheetStats('DIV');
+  const fill = document.getElementById('gauge-fill');
+  const fig = document.getElementById('gauge-fig');
+  const cov = document.getElementById('gauge-cov');
+  const leg = document.getElementById('gauge-legend');
+  if(!fill) return;
+  const pct = st.composite === null ? 0 : Math.max(0, Math.min(100, st.composite * 100));
+  requestAnimationFrame(()=>{ fill.style.width = pct + '%'; });
+  if(fig) fig.textContent = st.composite === null ? '—' : fmtPct(st.composite, 1);
+  if(cov) cov.textContent = 'scored coverage ' + Math.round(st.coverage * 100) + '% of weight';
+  if(leg) leg.innerHTML = gaugeLegendHTML(st);
+}
+
+/* ---------------- §8 Director view ---------------- */
+function chip(tone, text){ return `<span class="chip ${tone}">${esc(text)}</span>`; }
+function prTone(pr){ return pr==='CRITICAL'?'R':pr==='HIGH'?'A':'info'; }
+
+function directorHTML(){
+  const nCrit = DOCKET.filter(d=>d.pr==='CRITICAL').length;
+  const docket = DOCKET.map(d=>`<div class="docket-row">
+      <span class="idx num">${d.n}</span>
+      <span class="did">${esc(d.id)}</span>
+      <span class="dtx">${esc(d.item)}</span>
+      <span class="dpr">${chip(prTone(d.pr), d.pr)}</span>
+      <span class="down">${esc(d.owner)}</span>
+    </div>`).join('');
+
+  const risks = RISKS.map(r=>`<article class="card lift risk-card">
+      <h3 class="rt">${esc(r.t)}</h3>
+      <p class="rd">${esc(r.d)}</p>
+      <div class="ask"><span class="lbl">Ask</span>${esc(r.a)}</div>
+    </article>`).join('');
+
+  const exc = computeExceptions();
+  const excList = exc.length === 0
+    ? `<div class="exc-empty">${esc(COPY.excEmpty)}</div>`
+    : exc.map(e=>{
+        const k = e.k, s = rowScore(k);
+        return `<div class="exc-row">
+          <span class="dot ${e.tone}" title="${e.tone==='R'?'Off target':'Watch'}"></span>
+          <span class="eid">${esc(k.id)}</span>
+          <span class="enm">${esc(k.name)}</span>
+          <span class="eac num">${fmtVal(k, effActual(k))}</span>
+          <span class="evt num">vs ${fmtVal(k, k.H)}</span>
+        </div>`;
+      }).join('');
+
+  const exposure = EXPOSURE.map(t=>`<div class="tile ${t.tone}">
+      <div class="tl">${esc(t.label)}</div>
+      <div class="tf num">${esc(t.figure)}</div>
+      <div class="tc">${esc(t.caption)}</div>
+    </div>`).join('');
+
+  return `
+  <section>
+    <span class="eyebrow">${COPY.docketEyebrow(nCrit)}</span>
+    <div class="card pad">${docket}</div>
+  </section>
+  <section>
+    <span class="eyebrow">${COPY.risksEyebrow}</span>
+    <div class="risk-grid">${risks}</div>
+  </section>
+  <section class="two-up">
+    <div>
+      <span class="eyebrow">${COPY.excEyebrow}</span>
+      <div class="card pad">${excList}</div>
+    </div>
+    <div>
+      <span class="eyebrow">${COPY.exposureEyebrow}</span>
+      <div class="exposure-grid">${exposure}</div>
+    </div>
+  </section>
+  <div class="quarantine">${esc(COPY.quarantine)}</div>`;
+}
+
+/* ---------------- §9 Sr. Manager console ---------------- */
+function tabBarHTML(){
+  const tabs = TABS.map(key=>{
+    let comp = '';
+    if(SHEET_KEYS.indexOf(key) !== -1){
+      const st = sheetStats(key);
+      if(st.composite !== null) comp = `<span class="tcomp" id="tabcomp-${slug(key)}">${Math.round(st.composite*100)}%</span>`;
+      else comp = `<span class="tcomp" id="tabcomp-${slug(key)}"></span>`;
+    }
+    const active = state.tab === key;
+    return `<button class="tab" role="tab" data-tab="${esc(key)}" ${active?'aria-current="true" aria-selected="true"':'aria-selected="false"'}>${esc(key)}${comp}</button>`;
+  }).join('');
+  return `<div class="tabbar" role="tablist" aria-label="Scorecards and programme">${tabs}</div>`;
+}
+
+function scoreGridHTML(key){
+  const rows = KPI_DATA[key];
+  let body = '';
+  let lastPersp = null;
+  for(const k of rows){
+    if(k.persp !== lastPersp){
+      lastPersp = k.persp;
+      const bandW = rows.filter(x=>x.persp===k.persp && x.w>0).reduce((s,x)=>s+x.w,0);
+      const wlabel = bandW > 0 ? `<span class="bw num">${fmtWeight(bandW)}</span>` : '';
+      body += `<tr class="band"><td colspan="9">${esc(k.persp)}${wlabel}</td></tr>`;
+    }
+    body += rowHTML(k);
+  }
+  return `<div class="table-scroll"><div class="grid-wrap"><table>
+    <thead><tr>
+      <th>KPI</th><th>Measure</th><th class="r">Wt</th><th>Dir</th>
+      <th class="r">Stretch</th><th class="r">Target</th><th>Actual — enter</th>
+      <th class="c">Score</th><th class="c">●</th>
+    </tr></thead>
+    <tbody>${body}</tbody>
+  </table></div></div>
+  <div class="grid-foot">${esc(COPY.gridFoot)}</div>`;
+}
+
+function rowHTML(k){
+  const monitor = k.w === 0;
+  const s = rowScore(k);
+  const tone = ragTone(s);
+  const gate = GATE_IDS.has(k.id) ? ` <span class="chip gate" title="Safety/compliance gate — separate management review">GATE</span>` : '';
+  const idCell = `<td class="kid"><span class="kidlbl">${esc(k.id)}</span>${gate}${monitor?`<span class="mon-suffix">${esc(COPY.monSuffix)}</span>`:''}</td>`;
+  const wCell = monitor ? `<td class="num rt-r">—</td>` : `<td class="num rt-r">${fmtWeight(k.w)}</td>`;
+  const targetCell = (!monitor && (k.H === null || k.H === undefined) && BASELINE_REQ.has(k.id))
+      ? `<td class="rt-r">${chip('R', COPY.baselineChip)}</td>`
+      : `<td class="num rt-r">${fmtVal(k, k.H)}</td>`;
+  const val = (k.id in state.entered) ? state.entered[k.id] : (k.act != null ? String(k.act) : '');
+  const ph = k.unit === 'Percent' ? '0.00–1.00' : 'value';
+  const hint = pctHintHTML(k);
+  const input = `<input class="cell num" data-kpi="${esc(k.id)}" value="${esc(val)}" placeholder="${ph}"
+       inputmode="decimal" aria-label="Enter actual for ${esc(k.id)} ${esc(k.name)}" />${hint}`;
+  const scoreCell = `<td class="ct"><span class="score-cell ${tone?tone:'none'}" id="score-${k.id}">${s===null?'—':s}</span></td>`;
+  const dotCell = `<td class="ct"><span class="dot ${tone?tone:'none'}" id="dot-${k.id}" ${tone?`title="${tone==='G'?'On target':tone==='A'?'Watch':'Off target'}"`:''}></span></td>`;
+  return `<tr class="row zebra${monitor?' monitor':''}">
+    ${idCell}
+    <td>${esc(k.name)}</td>
+    ${wCell}
+    <td>${esc(k.dir)}</td>
+    <td class="num rt-r">${fmtVal(k, k.G)}</td>
+    ${targetCell}
+    <td>${input}</td>
+    ${scoreCell}
+    ${dotCell}
+  </tr>`;
+}
+function pctHintHTML(k){
+  if(k.unit !== 'Percent') return '';
+  const e = effActual(k);
+  const n = Number(e);
+  if(e !== null && e !== '' && !Number.isNaN(n) && n > 1.5)
+    return `<span class="pct-hint" id="hint-${k.id}">${esc(COPY.pctHint)}</span>`;
+  return `<span class="pct-hint" id="hint-${k.id}" style="display:none"></span>`;
+}
+
+/* §9.4 TA PROGRAMME */
+function programmeHTML(){
+  const sched = SCHEDULE.map(r=>{
+    const chipCls = r.live ? `chip A st-chip pulse` : `chip ${r.tone} st-chip`;
+    return `<tr class="row"><td><span class="kidlbl">${esc(r.plant)}</span></td>
+      <td class="num">${esc(r.start)}</td>
+      <td class="num rt-r">${esc(r.dur)}</td>
+      <td><span class="${chipCls}">${esc(r.status)}</span></td></tr>`;
+  }).join('');
+  const bars = EHSS.map(b=>{
+    const tone = b.pct >= 90 ? 'G' : b.pct >= 70 ? 'A' : 'R';
+    return barRow(b.label, b.pct, tone, b.pct + '%');
+  }).join('');
+  return `<div class="grid-2">
+    <section>
+      <span class="eyebrow">${COPY.scheduleEyebrow}</span>
+      <div class="card"><div class="table-scroll"><table>
+        <thead><tr><th>Plant</th><th>Start</th><th class="r">Duration</th><th>Status</th></tr></thead>
+        <tbody>${sched}</tbody></table></div></div>
+    </section>
+    <div class="stack">
+      <section>
+        <span class="eyebrow">${COPY.ehssEyebrow}</span>
+        <div class="card pad">${bars}</div>
+      </section>
+      <section>
+        <div class="card keyperson">
+          <span class="eyebrow red mt0">${COPY.keypersonEyebrow}</span>
+          <p>${esc(COPY.keypersonBody)}</p>
+        </div>
+      </section>
+    </div>
+  </div>`;
+}
+function barRow(label, pct, toneCls, valText){
+  const w = Math.max(0, Math.min(100, pct));
+  return `<div class="bar-row"><span class="blbl">${esc(label)}</span>
+    <span class="bar-track"><span class="bar-fill ${toneCls}" style="width:${w}%"></span></span>
+    <span class="bval num">${esc(valText)}</span></div>`;
+}
+
+/* §9.5 SUPPLY */
+function supplyHTML(){
+  const tiles = SUPPLY_TILES.map(t=>`<div class="tile ${t.tone}">
+      <div class="tl">${esc(t.label)}</div>
+      <div class="tf num">${esc(t.figure)}</div>
+      <div class="tc">${esc(t.caption)}</div>
+    </div>`).join('');
+  const maxSpend = Math.max.apply(null, SPEND.map(s=>s.val));
+  const spend = SPEND.map(s=>barRow(s.label, (s.val/maxSpend)*100, 'blue', s.val.toFixed(1))).join('');
+  const mats = MATERIALS.map(m=>`<tr class="row">
+      <td><span class="kidlbl">${esc(m.stream)}</span></td>
+      <td>${esc(m.position)}</td>
+      <td class="num rt-r">${esc(m.rate)}</td>
+      <td class="ct"><span class="dot ${m.tone}"></span></td>
+    </tr>`).join('');
+  return `<div class="stack">
+    <div class="tiles-row">${tiles}</div>
+    <div class="blocker"><span class="blbl2">BLOCKER</span><span>${esc(COPY.blocker.replace(/^BLOCKER — /,''))}</span></div>
+    <div class="grid-2">
+      <section>
+        <span class="eyebrow">${COPY.spendEyebrow}</span>
+        <div class="card pad">${spend}</div>
+      </section>
+      <section>
+        <span class="eyebrow">${COPY.materialsEyebrow}</span>
+        <div class="card"><div class="table-scroll"><table>
+          <thead><tr><th>Stream</th><th>Position</th><th class="r">Rate</th><th class="c">●</th></tr></thead>
+          <tbody>${mats}</tbody></table></div></div>
+      </section>
+    </div>
+  </div>`;
+}
+
+function srManagerHTML(){
+  let inner;
+  if(SHEET_KEYS.indexOf(state.tab) !== -1) inner = scoreGridHTML(state.tab);
+  else if(state.tab === 'TA PROGRAMME') inner = programmeHTML();
+  else inner = supplyHTML();
+  return `${tabBarHTML()}<div id="tab-panel" role="tabpanel">${inner}</div>`;
+}
+
+/* ---------------- Shell compose ---------------- */
+function contentHTML(){
+  const isDir = state.view === 'DIR';
+  const header = isDir
+    ? `<div class="page-h"><div><h1 class="page-title">${esc(COPY.dirTitle)}</h1><div class="page-sub">${esc(COPY.dirSub)}</div></div></div>`
+    : `<div class="page-h"><div><h1 class="page-title">${esc(COPY.srTitle)}</h1><div class="page-sub">${esc(COPY.srSub)}</div></div>
+         <div class="save-status" role="status" id="save-status">${esc(state.saved || 'Held in session only')}</div></div>`;
+  const body = isDir ? directorHTML() : srManagerHTML();
+  return `<main class="content">
+    ${header}
+    ${gaugeHTML()}
+    <div class="stack" style="margin-top:20px">${body}</div>
+    <div class="global-footer">${esc(COPY.footer)}</div>
+  </main>`;
+}
+
+function render(){
+  app.innerHTML = railHTML() + contentHTML();
+  paintGauge();
+}
+
+/* ============================================================================
+   §10 INTERACTIONS + PERSISTENCE
+   ============================================================================ */
+// §10.2 persistence — prefer window.storage (artifact), else localStorage, else memory.
+const STORE_KEY = 'ptm-actuals-jul26';
+const Persist = {
+  async load(){
+    try{
+      if(window.storage && typeof window.storage.get === 'function'){
+        const r = await window.storage.get(STORE_KEY);
+        if(r && r.value) return JSON.parse(r.value);
+        return null;
+      }
+      const raw = localStorage.getItem(STORE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){ return null; }
+  },
+  async save(obj){
+    const payload = JSON.stringify(obj);
+    if(window.storage && typeof window.storage.set === 'function'){
+      await window.storage.set(STORE_KEY, payload); // may throw → caught by caller
+      return;
+    }
+    localStorage.setItem(STORE_KEY, payload);        // may throw → caught by caller
+  }
+};
+function nowStamp(){
+  const d = new Date();
+  const p = n => String(n).padStart(2,'0');
+  return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+}
+let saveTimer = null;
+function scheduleSave(){
+  if(saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    try{
+      await Persist.save(state.entered);
+      state.saved = 'Saved ' + nowStamp();       // §19 save ok
+    }catch(e){
+      state.saved = 'Held in session only';      // §19 save degraded
+    }
+    const el = document.getElementById('save-status');
+    if(el) el.textContent = state.saved;
+  }, 400); // §10.2 debounce
+}
+
+// Surgical update after an entry — keeps input focus, updates only dependent cells.
+function updateAfterEntry(id){
+  let k = null, key = null;
+  for(const sk of SHEET_KEYS){ const f = KPI_DATA[sk].find(x=>x.id===id); if(f){ k=f; key=sk; break; } }
+  if(!k) return;
+  const s = rowScore(k), tone = ragTone(s);
+  const sc = document.getElementById('score-'+id);
+  if(sc){ sc.textContent = s===null?'—':s; sc.className = 'score-cell ' + (tone?tone:'none'); }
+  const dt = document.getElementById('dot-'+id);
+  if(dt) dt.className = 'dot ' + (tone?tone:'none');
+  // percent hint
+  const hint = document.getElementById('hint-'+id);
+  if(hint){
+    const n = Number(effActual(k));
+    if(k.unit==='Percent' && effActual(k)!==null && effActual(k)!=='' && !Number.isNaN(n) && n>1.5){
+      hint.textContent = COPY.pctHint; hint.style.display='';
+    } else { hint.textContent=''; hint.style.display='none'; }
+  }
+  // sheet composite badge (weighted rows only)
+  const st = sheetStats(key);
+  const badge = document.getElementById('tabcomp-'+slug(key));
+  if(badge) badge.textContent = st.composite===null ? '' : Math.round(st.composite*100)+'%';
+  // Heat Gauge shows DIV composite on both views
+  if(key === 'DIV') paintGauge();
+}
+
+// Event delegation — survives re-render, no per-node listeners.
+app.addEventListener('click', (e)=>{
+  const nav = e.target.closest('.navbtn');
+  if(nav){ const v = nav.getAttribute('data-view'); if(v && v!==state.view){ state.view=v; render(); } return; }
+  const tab = e.target.closest('.tab');
+  if(tab){ const t = tab.getAttribute('data-tab'); if(t && t!==state.tab){ state.tab=t; render(); } return; }
+});
+app.addEventListener('input', (e)=>{
+  const cell = e.target.closest('input[data-kpi]');
+  if(!cell) return;
+  const id = cell.getAttribute('data-kpi');
+  state.entered[id] = cell.value; // raw string (§10.3 no coercion)
+  scheduleSave();
+  updateAfterEntry(id);
+});
+// Keyboard: left/right arrows move between tabs when a tab is focused (§11.2 nicety)
+app.addEventListener('keydown', (e)=>{
+  const tab = e.target.closest('.tab');
+  if(!tab || (e.key!=='ArrowRight' && e.key!=='ArrowLeft')) return;
+  e.preventDefault();
+  const tabsEls = Array.from(app.querySelectorAll('.tab'));
+  const i = tabsEls.indexOf(tab);
+  const ni = e.key==='ArrowRight' ? Math.min(tabsEls.length-1, i+1) : Math.max(0, i-1);
+  const nkey = tabsEls[ni].getAttribute('data-tab');
+  if(nkey!==state.tab){ state.tab=nkey; render(); const nt = app.querySelector('.tab[data-tab="'+CSS.escape(nkey)+'"]'); if(nt) nt.focus(); }
+});
+
+/* ============================================================================
+   §12 DEV SELF-TESTS — log PASS/FAIL to console (no UI impact)
+   ============================================================================ */
+function runSelfTests(){
+  const find = (key,id)=>KPI_DATA[key].find(x=>x.id===id);
+  const V = [
+    ["DIV-S01 zero→5", score(find('DIV','DIV-S01'),0), 5],
+    ["DIV-S01 one→2",  score(find('DIV','DIV-S01'),1), 2],
+    ["DIV-S01 two→1",  score(find('DIV','DIV-S01'),2), 1],
+    ["DIV-D01 0.95→5", score(find('DIV','DIV-D01'),0.95), 5],
+    ["DIV-D01 0.90→4", score(find('DIV','DIV-D01'),0.9), 4],
+    ["SRC-K06 120→2",  score(find('PROJECTS','SRC-K06'),120), 2],
+    ["SRC-K12 0.908→3",score(find('DIV','SRC-K12'),0.908), 3],
+    ["H=null 0.5→null",score(find('DIV','DIV-B04'),0.5), null],
+    ["empty→null",     score(find('DIV','DIV-D01'),''), null],
+    ["abc→null",       score(find('DIV','DIV-D01'),'abc'), null]
+  ];
+  let pass = 0;
+  V.forEach(([name,got,exp])=>{
+    const ok = got === exp;
+    if(ok) pass++;
+    console.log(`%c[§12] ${ok?'PASS':'FAIL'} ${name} → ${got} (expected ${exp})`, `color:${ok?'#177E46':'#BE3A2C'}`);
+  });
+  console.log(`%c[§12] scoring vectors: ${pass}/${V.length} passed`, `font-weight:bold;color:${pass===V.length?'#177E46':'#BE3A2C'}`);
+
+  // §12 invariant — each sheet's weighted rows sum to 1.0
+  SHEET_KEYS.forEach(key=>{
+    const sum = KPI_DATA[key].filter(k=>k.w>0).reduce((s,k)=>s+k.w,0);
+    const ok = Math.abs(sum-1) < 1e-6;
+    if(!ok) console.error(`[§12] WEIGHT SUM FAIL ${key} = ${sum.toFixed(4)} (expected 1.0000)`);
+  });
+  // Composite proofs (QA §21.8/§21.9) using a scratch entered map.
+  // §21.8 all-stretch → 100.0% (Zero rows at 0 contribute 5s, D-020a; null-G rows drop out).
+  // §21.9 target→4 proof: on the subset of weighted rows that CAN score a 4 (non-Zero, target present),
+  //   entering H makes every one score 4 → composite exactly 80.0%. (Zero rows score 5 at target under
+  //   D-020a and the six null-target rows are unscored, so the full 21-row sheet is not literally 80%.)
+  const savedEntered = state.entered;
+  const atStretch = {}, atTarget = {};
+  KPI_DATA['DIV'].forEach(k=>{
+    if(k.w>0) atStretch[k.id] = String(k.G);
+    // rows that score EXACTLY 4 at target: non-Zero, target present, and target strictly
+    // easier than stretch (else entering H also clears the G stretch gate and scores 5).
+    if(k.w>0 && k.dir!=='Zero' && k.H!=null && k.G!=null && (k.dir==='Higher' ? k.H<k.G : k.H>k.G))
+      atTarget[k.id] = String(k.H);
+  });
+  state.entered = atStretch; const cs = sheetStats('DIV').composite;
+  state.entered = atTarget;  const ct = sheetStats('DIV').composite;
+  state.entered = savedEntered;
+  console.log(`%c[§21.8] DIV all-stretch composite = ${(cs*100).toFixed(1)}% (expect 100.0%)`, `color:${Math.abs(cs-1)<1e-9?'#177E46':'#BE3A2C'}`);
+  console.log(`%c[§21.9] DIV target→4 subset composite = ${(ct*100).toFixed(1)}% (expect 80.0%)`, `color:${Math.abs(ct-0.8)<1e-9?'#177E46':'#BE3A2C'}`);
+  const exN = computeExceptions().length;
+  console.log(`%c[QA] fresh-load exceptions = ${exN} (expect 10: 4 red + 6 amber)`, `color:${exN===10?'#177E46':'#BE3A2C'}`);
+}
+
+/* ---------------- Boot ---------------- */
+(async function boot(){
+  const loaded = await Persist.load();
+  if(loaded && typeof loaded === 'object') state.entered = loaded;
+  state.saved = 'Held in session only';
+  render();
+  try{ runSelfTests(); }catch(e){ console.warn('self-tests skipped', e); }
+})();
+</script>
+</body>
+</html>
