@@ -270,6 +270,246 @@ input.cell:focus{outline:2px solid var(--blue); outline-offset:-1px; background:
 @media(prefers-reduced-motion:reduce){
   *{transition:none!important; animation:none!important}
 }
+
+/* ============================================================================
+   v2 REDESIGN — premium graphical layer (overrides + new components).
+   Appended last so equal-specificity rules win by source order.
+   ============================================================================ */
+:root{
+  --canvas:#F4F6F9; --surface:#FFFFFF; --line:#E2E7EE; --lineSoft:#EEF1F6;
+  --ink:#14202E; --body:#3F506A; --mute:#7A889F; --faint:#9AA6BA;
+  --navyTint:#EAF0F6; --goldLine:#EAD9A6; --track:#E9EDF3;
+  --r:14px; --r-sm:10px;
+  --shadow:0 1px 2px rgba(14,43,71,.05), 0 12px 28px -18px rgba(14,43,71,.22);
+  --shadow-lift:0 16px 38px -14px rgba(14,43,71,.30);
+}
+body{background:var(--canvas); background-image:linear-gradient(180deg,#F7F9FB 0%,#EDF0F5 100%); background-attachment:fixed; font-size:14px}
+.ico{width:1em; height:1em; display:inline-block; vertical-align:-.12em; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0}
+
+/* rail */
+.rail{width:244px; padding:26px 16px; gap:4px; background:linear-gradient(165deg,#123457 0%,var(--navy) 42%,var(--navyDeep) 100%); box-shadow:1px 0 0 rgba(14,43,71,.10)}
+.wordmark{font-size:22px; letter-spacing:.14em; padding:0 8px}
+.wordmark .tick{width:24px; border-radius:2px}
+.rail .division{font-size:9.5px; letter-spacing:.18em; margin:9px 8px 22px; color:rgba(255,255,255,.55)}
+.navbtn{display:flex; gap:11px; align-items:flex-start; margin:0; border-radius:0 10px 10px 0}
+.navbtn .nvico{width:20px; height:20px; color:rgba(255,255,255,.6); margin-top:1px}
+.navbtn[data-active="true"] .nvico{color:var(--gold)}
+.rail .meta{padding:16px 10px 4px; font-size:10px}
+
+/* base type / layout */
+.content{max-width:1200px; padding:34px 40px; margin:0 auto}
+.page-title{font-size:30px; letter-spacing:-.01em; line-height:1.05}
+.page-sub{font-size:13.5px; margin-top:8px}
+.stack{gap:26px}
+.card{border-radius:var(--r); box-shadow:var(--shadow)}
+.card.pad{padding:22px}
+.card.lift:hover{box-shadow:var(--shadow-lift); transform:translateY(-2px)}
+.save-status{display:inline-flex; align-items:center; gap:7px; background:var(--surface); border:1px solid var(--line); padding:6px 11px; border-radius:999px}
+.save-status .sdot{width:7px; height:7px; border-radius:50%; background:var(--green)}
+.save-status.held .sdot{background:var(--amber)}
+
+/* section headers */
+.sec-head{display:flex; align-items:center; gap:11px; margin-bottom:13px}
+.sec-ico{width:30px; height:30px; border-radius:8px; background:var(--goldSoft); color:var(--gold); display:flex; align-items:center; justify-content:center; flex-shrink:0}
+.sec-ico .ico{width:17px; height:17px}
+.sec-ico.navy{background:var(--navyTint); color:var(--navy)} .sec-ico.red{background:var(--redSoft); color:var(--red)}
+.sec-txt{min-width:0}
+.sec-eye{font-family:var(--font-display); font-weight:800; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink)}
+.sec-sub{font-size:11.5px; color:var(--mute); margin-top:1px}
+
+/* HERO radial gauge */
+.hero{display:flex; gap:34px; align-items:center; padding:24px 30px; position:relative; overflow:hidden}
+.hero::before{content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--navy),var(--gold))}
+.radial{position:relative; width:250px; height:150px; flex-shrink:0}
+.radial svg{width:100%; height:100%; overflow:visible}
+.arc-track{fill:none; stroke:var(--track); stroke-width:17; stroke-linecap:round}
+.arc-val{fill:none; stroke:url(#arcGrad); stroke-width:17; stroke-linecap:round; transition:stroke-dashoffset .6s cubic-bezier(.22,.61,.36,1)}
+.arc-tick{stroke:var(--ink); stroke-width:2; opacity:.30}
+.radial-center{position:absolute; left:0; right:0; bottom:8px; text-align:center}
+.radial-num{font-family:var(--font-display); font-weight:900; font-size:46px; line-height:1; color:var(--ink); letter-spacing:-.02em}
+.radial-pill{display:inline-flex; align-items:center; gap:5px; margin-top:7px; font-family:var(--font-display); font-weight:800; font-size:10px; letter-spacing:.07em; text-transform:uppercase; padding:3px 9px; border-radius:999px}
+.radial-pill.G{background:var(--greenSoft); color:var(--green)} .radial-pill.A{background:var(--amberSoft); color:var(--amber)}
+.radial-pill.R{background:var(--redSoft); color:var(--red)} .radial-pill.none{background:var(--track); color:var(--mute)}
+.radial-ends{position:absolute; bottom:-2px; left:0; right:0; display:flex; justify-content:space-between; font-family:var(--font-data); font-size:10px; color:var(--faint); padding:0 2px}
+.hero-right{flex:1; min-width:0}
+.hero-ctx{font-size:12.5px; color:var(--mute); margin:6px 0 18px; max-width:520px; line-height:1.5}
+.dist{display:flex; gap:2px; height:16px; border-radius:6px; overflow:hidden; background:var(--track)}
+.dist-seg{height:100%; min-width:0; transition:flex-grow .5s ease}
+.dist-seg.G{background:var(--green)} .dist-seg.A{background:var(--amber)} .dist-seg.R{background:var(--red)} .dist-seg.U{background:#C4CDD9}
+.dist-legend{display:flex; flex-wrap:wrap; gap:18px; margin-top:14px}
+.dist-legend .li{display:inline-flex; align-items:center; gap:7px; font-size:12px; color:var(--body)}
+.dist-legend .li .n{font-family:var(--font-display); font-weight:800; font-size:14px; color:var(--ink)}
+.cov-wrap{margin-top:18px; padding-top:16px; border-top:1px solid var(--lineSoft)}
+.cov-meter{height:7px; border-radius:999px; background:var(--track); overflow:hidden}
+.cov-fill{height:100%; border-radius:999px; background:linear-gradient(90deg,var(--navy),#2E5C8A); width:0; transition:width .5s ease}
+.cov-cap{font-size:11.5px; color:var(--mute); margin-top:8px}
+.cov-cap b{font-family:var(--font-data); color:var(--ink); font-weight:700}
+
+/* portfolio overview bars */
+.ov-row{display:grid; grid-template-columns:96px 1fr 132px; align-items:center; gap:14px; padding:9px 0; border-bottom:1px solid var(--lineSoft)}
+.ov-row:last-child{border-bottom:0}
+.ov-name{font-family:var(--font-display); font-weight:700; font-size:12px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ov-track{position:relative; height:14px; border-radius:5px; background:var(--track); overflow:hidden}
+.ov-fill{height:100%; border-radius:5px; width:0; transition:width .55s cubic-bezier(.22,.61,.36,1)}
+.ov-fill.G{background:var(--green)} .ov-fill.A{background:var(--amber)} .ov-fill.R{background:var(--red)} .ov-fill.none{background:transparent}
+.ov-meta{text-align:right; white-space:nowrap}
+.ov-val{font-family:var(--font-display); font-weight:800; font-size:14px; color:var(--ink)}
+.ov-val.none{color:var(--faint)}
+.ov-cap{font-size:10.5px; color:var(--mute); margin-left:6px}
+
+/* docket */
+.docket-row{display:flex; align-items:center; gap:14px; padding:14px 6px}
+.docket-row:hover{background:#FAFBFD}
+.docket-row .idx{color:var(--faint); width:20px; font-size:12px}
+.docket-row .did{font-weight:800; width:64px}
+.docket-row .dtx{line-height:1.4}
+.docket-row .dpr{width:92px; text-align:center}
+.docket-row .down{width:132px; font-size:11.5px}
+
+/* risk cards */
+.risk-grid{gap:18px; grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.risk-card{padding:20px; position:relative; overflow:hidden}
+.risk-card::before{content:''; position:absolute; top:0; left:0; bottom:0; width:3px; background:var(--red); opacity:.85}
+.rhead{display:flex; align-items:center; gap:9px; margin:0 0 9px}
+.ricon{width:26px; height:26px; border-radius:7px; background:var(--redSoft); color:var(--red); display:flex; align-items:center; justify-content:center; flex-shrink:0}
+.ricon .ico{width:15px; height:15px}
+.risk-card .rt{font-size:14.5px; margin:0; line-height:1.2}
+.ask{border:1px solid var(--goldLine); border-left:3px solid var(--gold); border-radius:0 8px 8px 0; padding:10px 13px}
+.ask .lbl{display:flex; align-items:center; gap:5px; font-size:9.5px; letter-spacing:.11em}
+
+/* exceptions + exposure */
+.two-up{grid-template-columns:1.05fr .95fr; gap:24px}
+.exc-row{display:grid; grid-template-columns:20px 108px 1fr 84px; align-items:center; gap:12px; padding:11px 6px}
+.exc-row .eid{font-weight:800; width:auto}
+.exc-nm{min-width:0}
+.exc-row .enm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; flex:none}
+.exc-bar{height:5px; border-radius:999px; background:var(--track); margin-top:5px; overflow:hidden}
+.exc-bar-fill{height:100%; border-radius:999px}
+.exc-bar-fill.R{background:var(--red)} .exc-bar-fill.A{background:var(--amber)}
+.exc-meta{text-align:right}
+.exc-row .eac{font-size:13px; font-weight:700; display:block; width:auto}
+.exc-row .evt{font-family:var(--font-data); font-size:10.5px; color:var(--mute); width:auto; text-align:right}
+.exc-empty{padding:18px 6px; text-align:center; font-size:13px}
+.exposure-grid{gap:14px}
+.tile{border-radius:var(--r-sm); border-top-width:1px; padding:15px 16px; position:relative; box-shadow:var(--shadow); overflow:hidden}
+.tile::before{content:''; position:absolute; top:0; left:16px; right:16px; height:3px; border-radius:0 0 3px 3px}
+.tile.R::before{background:var(--red)} .tile.A::before{background:var(--amber)} .tile.G::before{background:var(--green)} .tile.info::before{background:var(--blue)}
+.tile-top{display:flex; align-items:center; gap:8px; color:var(--mute)}
+.tile-top .ico{width:14px; height:14px}
+.tile .tf{font-size:27px; margin:9px 0 3px}
+.tile-meter{height:5px; border-radius:999px; background:var(--track); margin-top:10px; overflow:hidden}
+.tile-meter i{display:block; height:100%; border-radius:999px}
+.tile.R .tile-meter i{background:var(--red)} .tile.A .tile-meter i{background:var(--amber)} .tile.G .tile-meter i{background:var(--green)}
+
+/* quarantine / footer */
+.quarantine{display:flex; gap:10px; border:1px solid var(--line); border-top:1px solid var(--line); border-radius:var(--r-sm); padding:14px 16px; margin-top:0; background:var(--surface)}
+.quarantine .ico{width:15px; height:15px; color:var(--faint); margin-top:1px}
+.global-footer{color:var(--faint); margin-top:36px}
+
+/* tab bar */
+.tabbar{gap:3px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:5px; box-shadow:var(--shadow)}
+.tab{padding:9px 13px; border-radius:8px; border-bottom:0; margin-bottom:0; font-size:12px}
+.tab:hover{color:var(--ink); background:#F4F6F9}
+.tab[aria-current="true"]{color:#fff; background:var(--navy); border-bottom:0}
+.tab .tcomp{font-size:11px}
+.tab[aria-current="true"] .tcomp{color:#F0C765}
+
+/* grid */
+.grid-wrap{max-height:600px; border:1px solid var(--line); box-shadow:var(--shadow); background:var(--surface)}
+thead th{font-size:10px; padding:12px 14px; border-bottom:1px solid var(--line); background:#FBFCFD}
+tbody td{padding:11px 14px}
+tbody tr:last-child td{border-bottom:0}
+tbody tr.row:hover td{background:var(--blueSoft)}
+tr.band td{background:linear-gradient(90deg,#F1F4F8,#F7F9FB); padding:9px 14px}
+.band-in{display:flex; align-items:center; gap:9px}
+.band-ico{width:16px; height:16px; color:var(--navy); opacity:.7}
+.band-nm{font-family:var(--font-display); font-weight:800; font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--body)}
+.band-wt{margin-left:auto; font-family:var(--font-data); font-weight:700; font-size:11px; color:var(--navy)}
+td.kid .kidlbl{font-weight:800}
+tr.monitor td{opacity:1; background:#FCFCFA}
+tr.monitor td .kidlbl{color:var(--body); font-weight:700}
+tr.monitor .measure{color:var(--mute)}
+.mon-suffix{font-family:var(--font-body); font-weight:600; font-size:9px; color:#fff; background:var(--faint); border-radius:4px; padding:1px 5px; margin-left:7px; letter-spacing:.03em; text-transform:uppercase}
+.dir-glyph{display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--body); font-weight:600}
+.dir-glyph .ico{width:13px; height:13px; color:var(--mute)}
+input.cell{width:92px; padding:7px 9px; border-radius:7px}
+input.cell:hover{border-color:#CDD5E0}
+.scorewrap{display:inline-flex; align-items:center; gap:9px; justify-content:flex-end}
+.sm-track{width:44px; height:7px; border-radius:999px; background:var(--track); overflow:hidden; flex-shrink:0}
+.sm-fill{display:block; height:100%; border-radius:999px}
+.sm-fill.G{background:var(--green)} .sm-fill.A{background:var(--amber)} .sm-fill.R{background:var(--red)} .sm-fill.none{background:transparent}
+.score-num{font-family:var(--font-data); font-size:13.5px; font-weight:700; width:12px; text-align:right}
+.score-num.G{color:var(--green)} .score-num.A{color:var(--amber)} .score-num.R{color:var(--red)} .score-num.none{color:var(--faint)}
+.pct-hint{font-size:10.5px; margin-top:4px}
+.grid-foot{border-top:0; margin-top:14px}
+
+/* programme gantt + meters */
+.grid-2{gap:24px; grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.gantt{padding:20px 22px}
+.gantt-scroll{overflow-x:auto}
+.gantt-inner{min-width:560px}
+.gantt-axis{position:relative; height:18px; margin-left:76px; border-bottom:1px solid var(--line)}
+.gantt-mon{position:absolute; top:3px; font-family:var(--font-data); font-size:9.5px; color:var(--faint); transform:translateX(-50%)}
+.gantt-grid{position:absolute; top:18px; width:1px; background:var(--lineSoft)}
+.gantt-row{display:flex; align-items:center; height:30px; position:relative}
+.gantt-name{width:76px; flex-shrink:0; font-family:var(--font-display); font-weight:700; font-size:11.5px; color:var(--ink); z-index:2}
+.gantt-lane{position:relative; flex:1; height:100%}
+.gantt-bar{position:absolute; top:7px; height:16px; border-radius:5px; display:flex; align-items:center; padding:0 7px; font-family:var(--font-data); font-size:9.5px; font-weight:600; color:#fff; overflow:hidden; box-shadow:0 1px 2px rgba(14,43,71,.14); white-space:nowrap}
+.gantt-bar.G{background:linear-gradient(90deg,#1E8C50,#177E46)} .gantt-bar.A{background:linear-gradient(90deg,#B9820F,#A97408)} .gantt-bar.R{background:linear-gradient(90deg,#C9483A,#BE3A2C)}
+.gantt-bar.live{background:linear-gradient(90deg,#C99310,var(--gold)); animation:gpulse 2s ease-in-out infinite}
+@keyframes gpulse{0%,100%{box-shadow:0 0 0 0 rgba(194,142,14,.45)}50%{box-shadow:0 0 0 5px rgba(194,142,14,0)}}
+.gantt-pt{position:absolute; top:9px; width:12px; height:12px; background:var(--green); transform:translateX(-50%) rotate(45deg); border-radius:2px; box-shadow:0 1px 2px rgba(14,43,71,.2)}
+.gantt-today{position:absolute; top:0; bottom:0; width:2px; background:var(--red); z-index:3}
+.gantt-today::after{content:'TODAY'; position:absolute; top:-16px; left:4px; font-family:var(--font-display); font-weight:800; font-size:8px; letter-spacing:.08em; color:var(--red)}
+.gantt-legend{display:flex; flex-wrap:wrap; gap:14px; margin-top:16px; padding-top:14px; border-top:1px solid var(--lineSoft); font-size:11px; color:var(--mute)}
+.gantt-legend span{display:inline-flex; align-items:center; gap:6px}
+.swatch{width:12px; height:12px; border-radius:3px}
+.swatch.G{background:var(--green)} .swatch.A{background:var(--amber)} .swatch.gold{background:var(--gold)}
+.swatch.diamond{transform:rotate(45deg); width:10px; height:10px; border-radius:2px; background:var(--green)}
+.meter-row{padding:11px 0; border-bottom:1px solid var(--lineSoft)}
+.meter-row:last-child{border-bottom:0}
+.meter-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:9px}
+.meter-name{font-family:var(--font-display); font-weight:700; font-size:12.5px; color:var(--ink)}
+.meter-val{font-family:var(--font-data); font-weight:700; font-size:13px}
+.meter-val.G{color:var(--green)} .meter-val.A{color:var(--amber)} .meter-val.R{color:var(--red)}
+.meter-track{position:relative; height:9px; border-radius:999px; background:var(--track)}
+.meter-fill{height:100%; border-radius:999px}
+.meter-fill.G{background:var(--green)} .meter-fill.A{background:var(--amber)} .meter-fill.R{background:var(--red)} .meter-fill.blue{background:linear-gradient(90deg,#2E6FB0,var(--blue))}
+.meter-target{position:absolute; top:-3px; height:15px; width:2px; background:var(--ink); opacity:.4}
+.meter-sub{font-size:10.5px; color:var(--mute); margin-top:6px}
+.keyperson{border:1px solid var(--line); border-left:4px solid var(--red); padding:18px 20px}
+.keyperson p{margin:9px 0 0; line-height:1.6}
+
+/* supply */
+.tiles-row{gap:14px; grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.blocker{gap:12px; background:linear-gradient(90deg,#FBEAE7,#FDF3F1); border:1px solid rgba(190,58,44,.30); border-left:4px solid var(--red); border-radius:var(--r-sm); padding:14px 18px; box-shadow:var(--shadow)}
+.blocker .bico{width:22px; height:22px; color:var(--red); flex-shrink:0}
+.blocker .blbl2{display:block; margin-bottom:2px; font-size:10.5px}
+.hbar-row{display:grid; grid-template-columns:70px 1fr 78px; align-items:center; gap:14px; padding:10px 0}
+.hbar-lbl{font-family:var(--font-display); font-weight:700; font-size:12px; color:var(--ink)}
+.hbar-track{height:16px; background:var(--track); border-radius:5px; overflow:hidden}
+.hbar-fill{height:100%; border-radius:5px; background:linear-gradient(90deg,#2E6FB0,var(--blue)); transition:width .5s ease}
+.hbar-val{text-align:right; font-family:var(--font-data); font-weight:700; font-size:12.5px; color:var(--ink)}
+.hbar-val .u{color:var(--mute); font-weight:500; font-size:10px}
+
+/* responsive overrides */
+@media(max-width:920px){
+  .rail{width:100%; flex-direction:row; align-items:center; gap:10px; padding:12px 16px}
+  .rail .navbtn{border-left:0; border-bottom:3px solid transparent; border-radius:10px 10px 0 0; padding:8px 12px}
+  .rail .navbtn[data-active="true"]{border-left-color:transparent; border-bottom-color:var(--gold)}
+  .rail .navbtn .ns{display:none}
+  .content{padding:22px 16px}
+  .two-up{grid-template-columns:1fr}
+  .hero{flex-direction:column; align-items:stretch; gap:20px}
+  .radial{margin:0 auto}
+}
+@media(max-width:480px){
+  .page-title{font-size:24px}
+  .radial-num{font-size:40px}
+  .exposure-grid{grid-template-columns:1fr}
+  .tiles-row{grid-template-columns:1fr}
+  .ov-row{grid-template-columns:70px 1fr 92px; gap:10px}
+}
 </style>
 </head>
 <body>
@@ -434,19 +674,20 @@ const EXPOSURE = [ // §8.6 — exact literals
 /* -------------------------------------------------------------
    §9.4 Programme + §9.5 Supply — verified constants
    ------------------------------------------------------------- */
+// m = start month index (Jan-26 = 0); d = duration days (null = milestone point)
 const SCHEDULE = [ // §9.4
-  {plant:"DR-D",   start:"01 Jan 26",           dur:"—",   status:"Complete",           tone:"G"},
-  {plant:"HSPM",   start:"Feb 26",              dur:"—",   status:"Complete",           tone:"G"},
-  {plant:"SPLP-2", start:"Jan–Feb 26",          dur:"—",   status:"Complete",           tone:"G"},
-  {plant:"DR-C",   start:"12 Apr 26",           dur:"20d", status:"Closeout",           tone:"G"},
-  {plant:"HSM",    start:"29 Apr 26",           dur:"18d", status:"Closeout",           tone:"G"},
-  {plant:"RM-2",   start:"06 May 26",           dur:"18d", status:"Closeout",           tone:"G"},
-  {plant:"RM-1",   start:"01 Jul 26",           dur:"18d", status:"LIVE",               tone:"A", live:true},
-  {plant:"BM-1",   start:"15 Aug 26",           dur:"21d", status:"Validation pending", tone:"A"},
-  {plant:"SPLP-1", start:"15 Sep 26 · verbal",  dur:"45d", status:"Confirmed",          tone:"A"},
-  {plant:"HSL",    start:"20 Sep 26",           dur:"7d",  status:"Validation pending", tone:"A"},
-  {plant:"SPFP",   start:"03 Nov 26",           dur:"6d",  status:"Validation pending", tone:"A"},
-  {plant:"DR-E",   start:"01 Jan 27",           dur:"36d", status:"Validation pending", tone:"A"}
+  {plant:"DR-D",   start:"01 Jan 26",           dur:"—",   status:"Complete",           tone:"G", m:0.0,   d:null},
+  {plant:"HSPM",   start:"Feb 26",              dur:"—",   status:"Complete",           tone:"G", m:1.0,   d:null},
+  {plant:"SPLP-2", start:"Jan–Feb 26",          dur:"—",   status:"Complete",           tone:"G", m:0.5,   d:null},
+  {plant:"DR-C",   start:"12 Apr 26",           dur:"20d", status:"Closeout",           tone:"G", m:3.36,  d:20},
+  {plant:"HSM",    start:"29 Apr 26",           dur:"18d", status:"Closeout",           tone:"G", m:3.92,  d:18},
+  {plant:"RM-2",   start:"06 May 26",           dur:"18d", status:"Closeout",           tone:"G", m:4.16,  d:18},
+  {plant:"RM-1",   start:"01 Jul 26",           dur:"18d", status:"LIVE",               tone:"A", live:true, m:6.0, d:18},
+  {plant:"BM-1",   start:"15 Aug 26",           dur:"21d", status:"Validation pending", tone:"A", m:7.46,  d:21},
+  {plant:"SPLP-1", start:"15 Sep 26 · verbal",  dur:"45d", status:"Confirmed",          tone:"A", m:8.46,  d:45},
+  {plant:"HSL",    start:"20 Sep 26",           dur:"7d",  status:"Validation pending", tone:"A", m:8.62,  d:7},
+  {plant:"SPFP",   start:"03 Nov 26",           dur:"6d",  status:"Validation pending", tone:"A", m:10.07, d:6},
+  {plant:"DR-E",   start:"01 Jan 27",           dur:"36d", status:"Validation pending", tone:"A", m:12.0,  d:36}
 ];
 const EHSS = [ // §9.4 (target 90%)
   {label:"DR-C", pct:90}, {label:"HSM", pct:79}, {label:"SPLP-1", pct:75}, {label:"RM-2", pct:30}
@@ -579,15 +820,71 @@ function slug(s){ return s.replace(/[^A-Za-z0-9]+/g,'-'); }
    ============================================================================ */
 const app = document.getElementById('app');
 
+/* ===== v2 icon set + chart helpers (inline SVG, currentColor) ===== */
+const ICONS = {
+  director:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M15.5 12.5l2 2 3.5-3.5"/>',
+  console:'<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M9 21V9"/>',
+  shield:'<path d="M12 3l7 3v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z"/>',
+  finance:'<path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l3-3 3 2 4-6"/>',
+  delivery:'<path d="M6 21V4"/><path d="M6 5h11l-2 3 2 3H6"/>',
+  quality:'<circle cx="12" cy="12" r="9"/><path d="M8.4 12l2.3 2.3L15.6 9.6"/>',
+  governance:'<path d="M12 3v18"/><path d="M6 7h12"/><path d="M6 7L3.5 13h5z"/><path d="M18 7l-2.5 6h5z"/>',
+  source:'<path d="M3 12h4l2.5 6 4-13 2.5 7H21"/>',
+  onsite:'<path d="M14.6 6.4a3.8 3.8 0 0 1-5.1 5L4 17l3 3 5.6-5.5a3.8 3.8 0 0 1 5-5.1z"/>',
+  office:'<rect x="6" y="3.5" width="12" height="17" rx="2"/><path d="M9.5 3.5h5v3h-5z"/><path d="M9 12h6M9 16h4"/>',
+  shem:'<path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 5v3"/><path d="M2.5 16h19v2.2h-19z"/>',
+  programme:'<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
+  supply:'<path d="M12 3l8 4.2v9.6L12 21l-8-4.2V7.2z"/><path d="M4 7.5l8 4.2 8-4.2M12 11.7V21"/>',
+  docket:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 14.5l2 2 3.5-3.5"/>',
+  risk:'<path d="M12 3.5l9 15.5H3z"/><path d="M12 10v4M12 16.6h.01"/>',
+  exception:'<path d="M8 3.2h8L20.8 8v8L16 20.8H8L3.2 16V8z"/><path d="M12 8v4.5M12 16h.01"/>',
+  exposure:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  blocker:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  spend:'<path d="M3.5 20.5h17"/><path d="M7 20.5V11M12 20.5V4M17 20.5V14"/>',
+  materials:'<path d="M12 3l8.5 4.7-8.5 4.7L3.5 7.7z"/><path d="M3.5 12.3l8.5 4.7 8.5-4.7"/>',
+  up:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+  down:'<path d="M12 5v14M6 13l6 6 6-6"/>',
+  zero:'<circle cx="12" cy="12" r="8.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'
+};
+function icon(n){ return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`; }
+function sheetIcon(key){ return ({'DIV':'console','TA SP/DR':'programme','TA RM':'programme','PROJECTS':'delivery','ONSITE':'onsite','OFFICE':'office','SHEM':'shem','TA PROGRAMME':'programme','SUPPLY':'supply'})[key]||'console'; }
+function perspIcon(p){ return ({'Safety & Compliance':'shield','Business & Financial':'finance','Delivery & Readiness':'delivery','Reliability & Quality':'quality','Governance & People':'governance','Source Monitor':'source','TA Planning SPDR':'programme','TA Planning RM':'programme','Projects':'delivery','Onsite Services':'onsite','Office Performance':'office','SHEM Assurance':'shem'})[p]||'source'; }
+function dirIcon(d){ return d==='Higher'?'up':d==='Lower'?'down':'zero'; }
+function sectionHead(ic,eye,sub,tone){ return `<div class="sec-head"><div class="sec-ico ${tone||''}">${icon(ic)}</div><div class="sec-txt"><div class="sec-eye">${esc(eye)}</div>${sub?`<div class="sec-sub">${esc(sub)}</div>`:''}</div></div>`; }
+function zoneOf(c){ return c===null||c===undefined?'none':c>=0.8?'G':c>=0.6?'A':'R'; }
+function pillInfo(c){ return c===null||c===undefined?{cls:'none',text:'Awaiting data'}:c>=0.8?{cls:'G',text:'On track'}:c>=0.6?{cls:'A',text:'Watch'}:{cls:'R',text:'Below target'}; }
+// SVG semicircle-arc math (y-down, sweep over the top)
+function gPol(cx,cy,r,deg){ const a=deg*Math.PI/180; return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; }
+function gArc(cx,cy,r,d0,d1){ const [x0,y0]=gPol(cx,cy,r,d0), [x1,y1]=gPol(cx,cy,r,d1); const large=(d1-d0)>180?1:0; return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; }
+function gaugeSVG(){
+  const cx=125, cy=125, R=105, full=gArc(cx,cy,R,180,360);
+  const tick=deg=>{ const [x1,y1]=gPol(cx,cy,94,deg), [x2,y2]=gPol(cx,cy,116,deg); return `<line class="arc-tick" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`; };
+  return `<svg viewBox="0 0 250 150" aria-hidden="true"><defs><linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#123A62"/><stop offset="1" stop-color="#C28E0E"/></linearGradient></defs>
+    <path class="arc-track" d="${full}"/>
+    <path class="arc-val" id="gauge-arc" d="${full}" pathLength="100" stroke-dasharray="100" style="stroke-dashoffset:100;visibility:hidden"/>
+    ${tick(288)}${tick(324)}</svg>`;
+}
+function distHTML(st){
+  return [['G',st.g],['A',st.a],['R',st.r],['U',st.un]].filter(x=>x[1]>0)
+    .map(([c,n])=>`<div class="dist-seg ${c}" style="flex-grow:${n}" title="${n}"></div>`).join('');
+}
+function distLegendHTML(st){
+  return [['G',st.g,'on target'],['A',st.a,'watch'],['R',st.r,'off target'],['U',st.un,'awaiting']]
+    .map(([c,n,l])=>`<span class="li"><span class="dot ${c==='U'?'none':c}"></span><span class="n">${n}</span>&nbsp;${l}</span>`).join('');
+}
+function covCap(st){ return `scored coverage <b>${Math.round(st.coverage*100)}%</b> of weight`; }
+
 function railHTML(){
-  const nav = (v,t,s)=>`<button class="navbtn" data-view="${v}" data-active="${state.view===v}"
+  const nav = (v,t,s,ic)=>`<button class="navbtn" data-view="${v}" data-active="${state.view===v}"
       aria-label="Switch to ${v==='DIR'?'Director briefing':'Sr. Manager console'}" ${state.view===v?'aria-current="page"':''}>
-      <div class="nt">${esc(t)}</div><div class="ns">${esc(s)}</div></button>`;
+      <span class="nvico">${icon(ic)}</span><span><span class="nt">${esc(t)}</span><span class="ns" style="display:block">${esc(s)}</span></span></button>`;
   return `<aside class="rail">
     <div class="wordmark">${COPY.brand}<span class="tick"></span></div>
     <div class="division">${esc(COPY.division)}</div>
-    ${nav('DIR', COPY.v1t, COPY.v1s)}
-    ${nav('SR',  COPY.v2t, COPY.v2s)}
+    ${nav('DIR', COPY.v1t, COPY.v1s, 'director')}
+    ${nav('SR',  COPY.v2t, COPY.v2s, 'console')}
     <div class="meta">${COPY.meta.map(m=>esc(m)).join('<br>')}</div>
   </aside>`;
 }
@@ -596,48 +893,47 @@ function gaugeHTML(){
   const st = sheetStats('DIV');
   const c = st.composite;
   const fig = c === null ? '—' : fmtPct(c, 1);
-  const cov = 'scored coverage ' + Math.round(st.coverage * 100) + '% of weight';
-  const pct = c === null ? 0 : Math.max(0, Math.min(100, c * 100));
-  return `<section class="card"><div class="gauge">
-    <div class="left">
-      <span class="eyebrow">${COPY.gaugeEyebrow}</span>
-      <div class="fig num" id="gauge-fig">${fig}</div>
-      <div class="cov" id="gauge-cov">${cov}</div>
-    </div>
-    <div class="right">
-      <div class="gauge-track" role="img" aria-label="Division composite ${fig}, ${cov}">
-        <div class="gauge-fill" id="gauge-fill" style="width:0%"></div>
-        <div class="gauge-tick" style="left:60%"></div>
-        <div class="gauge-tick" style="left:80%"></div>
+  const p = pillInfo(c);
+  return `<section class="card hero">
+    <div class="radial" role="img" aria-label="Division composite ${fig}">
+      ${gaugeSVG()}
+      <div class="radial-center">
+        <div class="radial-num" id="gauge-fig">${fig}</div>
+        <div class="radial-pill ${p.cls}" id="gauge-pill">${p.text}</div>
       </div>
-      <div class="gauge-legend" id="gauge-legend">${gaugeLegendHTML(st)}</div>
+      <div class="radial-ends"><span>0%</span><span>100%</span></div>
     </div>
-  </div></section>`;
+    <div class="hero-right">
+      <span class="eyebrow">${COPY.gaugeEyebrow}</span>
+      <div class="hero-ctx">Weighted composite across the 21 division KPIs, scored against workbook thresholds. Ticks mark the 60% watch and 80% on-target lines.</div>
+      <div class="dist" id="gauge-dist">${distHTML(st)}</div>
+      <div class="dist-legend" id="gauge-legend">${distLegendHTML(st)}</div>
+      <div class="cov-wrap"><div class="cov-meter"><div class="cov-fill" id="gauge-cov-fill"></div></div>
+        <div class="cov-cap" id="gauge-cov">${covCap(st)}</div></div>
+    </div>
+  </section>`;
 }
-function gaugeLegendHTML(st){
-  return `<span><span class="dot G"></span><span class="num">${st.g}</span>&nbsp;on target</span>
-    <span><span class="dot A"></span><span class="num">${st.a}</span>&nbsp;watch</span>
-    <span><span class="dot R"></span><span class="num">${st.r}</span>&nbsp;off target</span>
-    <span style="color:var(--mute)">·&nbsp;<span class="num">${st.un}</span>&nbsp;awaiting data call</span>`;
-}
-function paintGauge(){ // animate fill to target after the DOM exists
-  const st = sheetStats('DIV');
-  const fill = document.getElementById('gauge-fill');
-  const fig = document.getElementById('gauge-fig');
-  const cov = document.getElementById('gauge-cov');
-  const leg = document.getElementById('gauge-legend');
-  if(!fill) return;
-  const pct = st.composite === null ? 0 : Math.max(0, Math.min(100, st.composite * 100));
-  requestAnimationFrame(()=>{ fill.style.width = pct + '%'; });
-  if(fig) fig.textContent = st.composite === null ? '—' : fmtPct(st.composite, 1);
-  if(cov) cov.textContent = 'scored coverage ' + Math.round(st.coverage * 100) + '% of weight';
-  if(leg) leg.innerHTML = gaugeLegendHTML(st);
+function paintGauge(){ // animate radial + refresh distribution/coverage after the DOM exists
+  const st = sheetStats('DIV'), c = st.composite;
+  const pct = c === null ? 0 : Math.max(0, Math.min(100, c * 100));
+  const arc = document.getElementById('gauge-arc');
+  if(arc){ arc.style.visibility = c === null ? 'hidden' : 'visible'; requestAnimationFrame(()=>{ arc.style.strokeDashoffset = (100 - pct); }); }
+  const fig = document.getElementById('gauge-fig'); if(fig) fig.textContent = c === null ? '—' : fmtPct(c, 1);
+  const pill = document.getElementById('gauge-pill'); if(pill){ const p = pillInfo(c); pill.className = 'radial-pill ' + p.cls; pill.textContent = p.text; }
+  const dist = document.getElementById('gauge-dist'); if(dist) dist.innerHTML = distHTML(st);
+  const leg = document.getElementById('gauge-legend'); if(leg) leg.innerHTML = distLegendHTML(st);
+  const cf = document.getElementById('gauge-cov-fill'); if(cf) requestAnimationFrame(()=>{ cf.style.width = Math.round(st.coverage*100) + '%'; });
+  const cc = document.getElementById('gauge-cov'); if(cc) cc.innerHTML = covCap(st);
 }
 
 /* ---------------- §8 Director view ---------------- */
 function chip(tone, text){ return `<span class="chip ${tone}">${esc(text)}</span>`; }
 function prTone(pr){ return pr==='CRITICAL'?'R':pr==='HIGH'?'A':'info'; }
 
+function exposurePct(t){ // percent figure → meter value; non-percent → null
+  if(!/%$/.test(t.figure)) return null;
+  const n = parseFloat(t.figure); return Number.isNaN(n) ? null : n;
+}
 function directorHTML(){
   const nCrit = DOCKET.filter(d=>d.pr==='CRITICAL').length;
   const docket = DOCKET.map(d=>`<div class="docket-row">
@@ -649,7 +945,7 @@ function directorHTML(){
     </div>`).join('');
 
   const risks = RISKS.map(r=>`<article class="card lift risk-card">
-      <h3 class="rt">${esc(r.t)}</h3>
+      <div class="rhead"><span class="ricon">${icon('risk')}</span><h3 class="rt">${esc(r.t)}</h3></div>
       <p class="rd">${esc(r.d)}</p>
       <div class="ask"><span class="lbl">Ask</span>${esc(r.a)}</div>
     </article>`).join('');
@@ -658,42 +954,47 @@ function directorHTML(){
   const excList = exc.length === 0
     ? `<div class="exc-empty">${esc(COPY.excEmpty)}</div>`
     : exc.map(e=>{
-        const k = e.k, s = rowScore(k);
+        const k = e.k, s = rowScore(k), w = s === null ? 0 : s/5*100;
         return `<div class="exc-row">
           <span class="dot ${e.tone}" title="${e.tone==='R'?'Off target':'Watch'}"></span>
           <span class="eid">${esc(k.id)}</span>
-          <span class="enm">${esc(k.name)}</span>
-          <span class="eac num">${fmtVal(k, effActual(k))}</span>
-          <span class="evt num">vs ${fmtVal(k, k.H)}</span>
+          <span class="exc-nm"><span class="enm">${esc(k.name)}</span>
+            <div class="exc-bar"><div class="exc-bar-fill ${e.tone}" style="width:${w}%"></div></div></span>
+          <span class="exc-meta"><span class="eac num">${fmtVal(k, effActual(k))}</span>
+            <span class="evt num">vs ${fmtVal(k, k.H)}</span></span>
         </div>`;
       }).join('');
 
-  const exposure = EXPOSURE.map(t=>`<div class="tile ${t.tone}">
-      <div class="tl">${esc(t.label)}</div>
+  const exposure = EXPOSURE.map(t=>{
+    const p = exposurePct(t);
+    const meter = p !== null ? `<div class="tile-meter"><i style="width:${Math.min(100,p)}%"></i></div>` : '';
+    return `<div class="tile ${t.tone}">
+      <div class="tile-top">${icon('exposure')}<span class="tl">${esc(t.label)}</span></div>
       <div class="tf num">${esc(t.figure)}</div>
-      <div class="tc">${esc(t.caption)}</div>
-    </div>`).join('');
+      <div class="tc">${esc(t.caption)}</div>${meter}
+    </div>`;
+  }).join('');
 
   return `
-  <section>
-    <span class="eyebrow">${COPY.docketEyebrow(nCrit)}</span>
-    <div class="card pad">${docket}</div>
+  <section class="sec">
+    ${sectionHead('docket', COPY.docketEyebrow(nCrit), 'What needs your signature or direction', 'navy')}
+    <div class="card" style="padding:6px 18px">${docket}</div>
   </section>
-  <section>
-    <span class="eyebrow">${COPY.risksEyebrow}</span>
+  <section class="sec">
+    ${sectionHead('risk', COPY.risksEyebrow, 'Each carries a single concrete ask', 'red')}
     <div class="risk-grid">${risks}</div>
   </section>
   <section class="two-up">
-    <div>
-      <span class="eyebrow">${COPY.excEyebrow}</span>
+    <div class="sec">
+      ${sectionHead('exception', COPY.excEyebrow, 'Red before amber · computed live', 'red')}
       <div class="card pad">${excList}</div>
     </div>
-    <div>
-      <span class="eyebrow">${COPY.exposureEyebrow}</span>
+    <div class="sec">
+      ${sectionHead('exposure', COPY.exposureEyebrow, 'Verified programme exposure', 'navy')}
       <div class="exposure-grid">${exposure}</div>
     </div>
   </section>
-  <div class="quarantine">${esc(COPY.quarantine)}</div>`;
+  <div class="quarantine">${icon('lock')}<span>${esc(COPY.quarantine)}</span></div>`;
 }
 
 /* ---------------- §9 Sr. Manager console ---------------- */
@@ -702,11 +1003,10 @@ function tabBarHTML(){
     let comp = '';
     if(SHEET_KEYS.indexOf(key) !== -1){
       const st = sheetStats(key);
-      if(st.composite !== null) comp = `<span class="tcomp" id="tabcomp-${slug(key)}">${Math.round(st.composite*100)}%</span>`;
-      else comp = `<span class="tcomp" id="tabcomp-${slug(key)}"></span>`;
+      comp = `<span class="tcomp" id="tabcomp-${slug(key)}">${st.composite !== null ? Math.round(st.composite*100)+'%' : ''}</span>`;
     }
     const active = state.tab === key;
-    return `<button class="tab" role="tab" data-tab="${esc(key)}" ${active?'aria-current="true" aria-selected="true"':'aria-selected="false"'}>${esc(key)}${comp}</button>`;
+    return `<button class="tab" role="tab" data-tab="${esc(key)}" ${active?'aria-current="true" aria-selected="true"':'aria-selected="false"'}>${icon(sheetIcon(key))}${esc(key)}${comp}</button>`;
   }).join('');
   return `<div class="tabbar" role="tablist" aria-label="Scorecards and programme">${tabs}</div>`;
 }
@@ -719,8 +1019,8 @@ function scoreGridHTML(key){
     if(k.persp !== lastPersp){
       lastPersp = k.persp;
       const bandW = rows.filter(x=>x.persp===k.persp && x.w>0).reduce((s,x)=>s+x.w,0);
-      const wlabel = bandW > 0 ? `<span class="bw num">${fmtWeight(bandW)}</span>` : '';
-      body += `<tr class="band"><td colspan="9">${esc(k.persp)}${wlabel}</td></tr>`;
+      const wlabel = bandW > 0 ? `<span class="band-wt">${fmtWeight(bandW)}</span>` : '';
+      body += `<tr class="band"><td colspan="8"><div class="band-in"><span class="band-ico">${icon(perspIcon(k.persp))}</span><span class="band-nm">${esc(k.persp)}</span>${wlabel}</div></td></tr>`;
     }
     body += rowHTML(k);
   }
@@ -728,7 +1028,7 @@ function scoreGridHTML(key){
     <thead><tr>
       <th>KPI</th><th>Measure</th><th class="r">Wt</th><th>Dir</th>
       <th class="r">Stretch</th><th class="r">Target</th><th>Actual — enter</th>
-      <th class="c">Score</th><th class="c">●</th>
+      <th class="r">Score</th>
     </tr></thead>
     <tbody>${body}</tbody>
   </table></div></div>
@@ -740,28 +1040,29 @@ function rowHTML(k){
   const s = rowScore(k);
   const tone = ragTone(s);
   const gate = GATE_IDS.has(k.id) ? ` <span class="chip gate" title="Safety/compliance gate — separate management review">GATE</span>` : '';
-  const idCell = `<td class="kid"><span class="kidlbl">${esc(k.id)}</span>${gate}${monitor?`<span class="mon-suffix">${esc(COPY.monSuffix)}</span>`:''}</td>`;
+  const idCell = `<td class="kid"><span class="kidlbl">${esc(k.id)}</span>${gate}${monitor?`<span class="mon-suffix">monitor</span>`:''}</td>`;
   const wCell = monitor ? `<td class="num rt-r">—</td>` : `<td class="num rt-r">${fmtWeight(k.w)}</td>`;
+  const dirCell = `<td><span class="dir-glyph">${icon(dirIcon(k.dir))}${esc(k.dir)}</span></td>`;
   const targetCell = (!monitor && (k.H === null || k.H === undefined) && BASELINE_REQ.has(k.id))
       ? `<td class="rt-r">${chip('R', COPY.baselineChip)}</td>`
       : `<td class="num rt-r">${fmtVal(k, k.H)}</td>`;
   const val = (k.id in state.entered) ? state.entered[k.id] : (k.act != null ? String(k.act) : '');
   const ph = k.unit === 'Percent' ? '0.00–1.00' : 'value';
-  const hint = pctHintHTML(k);
   const input = `<input class="cell num" data-kpi="${esc(k.id)}" value="${esc(val)}" placeholder="${ph}"
-       inputmode="decimal" aria-label="Enter actual for ${esc(k.id)} ${esc(k.name)}" />${hint}`;
-  const scoreCell = `<td class="ct"><span class="score-cell ${tone?tone:'none'}" id="score-${k.id}">${s===null?'—':s}</span></td>`;
-  const dotCell = `<td class="ct"><span class="dot ${tone?tone:'none'}" id="dot-${k.id}" ${tone?`title="${tone==='G'?'On target':tone==='A'?'Watch':'Off target'}"`:''}></span></td>`;
+       inputmode="decimal" aria-label="Enter actual for ${esc(k.id)} ${esc(k.name)}" />${pctHintHTML(k)}`;
+  const w5 = s === null ? 0 : s/5*100;
+  const scoreCell = `<td class="rt-r"><span class="scorewrap">
+      <span class="sm-track"><span class="sm-fill ${tone?tone:'none'}" id="smfill-${k.id}" style="width:${w5}%"></span></span>
+      <span class="score-num ${tone?tone:'none'}" id="score-${k.id}" title="${tone?(tone==='G'?'On target':tone==='A'?'Watch':'Off target'):'Unscored'}">${s===null?'—':s}</span></span></td>`;
   return `<tr class="row zebra${monitor?' monitor':''}">
     ${idCell}
-    <td>${esc(k.name)}</td>
+    <td class="measure">${esc(k.name)}</td>
     ${wCell}
-    <td>${esc(k.dir)}</td>
+    ${dirCell}
     <td class="num rt-r">${fmtVal(k, k.G)}</td>
     ${targetCell}
     <td>${input}</td>
     ${scoreCell}
-    ${dotCell}
   </tr>`;
 }
 function pctHintHTML(k){
@@ -774,77 +1075,138 @@ function pctHintHTML(k){
 }
 
 /* §9.4 TA PROGRAMME */
+function ganttHTML(){
+  const AX = 13.5; // months shown: Jan-26 .. mid Feb-27
+  const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb'];
+  const px = m => (m / AX) * 100;
+  let axis = '', grid = '';
+  for(let i = 0; i <= 13; i++){
+    axis += `<span class="gantt-mon" style="left:${px(i)}%">${M[i]}</span>`;
+    grid += `<span class="gantt-grid" style="left:${px(i)}%;top:0;bottom:0"></span>`;
+  }
+  const today = 6 + 10/30.4; // Jul 11, 2026
+  const rows = SCHEDULE.map(r=>{
+    let mark;
+    if(r.d == null){
+      mark = `<span class="gantt-pt" style="left:${px(r.m)}%" title="${esc(r.plant)} · ${esc(r.status)}"></span>`;
+    } else {
+      const w = Math.max(2.4, (r.d/30.4/AX)*100);
+      const cls = r.live ? 'live' : r.tone;
+      mark = `<span class="gantt-bar ${cls}" style="left:${px(r.m)}%;width:${w}%" title="${esc(r.plant)} · ${esc(r.start)} · ${esc(r.dur)} · ${esc(r.status)}">${esc(r.dur)}</span>`;
+    }
+    return `<div class="gantt-row"><span class="gantt-name">${esc(r.plant)}</span><div class="gantt-lane">${mark}</div></div>`;
+  }).join('');
+  return `<div class="gantt-scroll"><div class="gantt-inner">
+    <div class="gantt-axis">${axis}</div>
+    <div class="gantt-body" style="position:relative">
+      <div class="gantt-lines" style="position:absolute;left:76px;right:0;top:0;bottom:0">${grid}<span class="gantt-today" style="left:${px(today)}%"></span></div>
+      ${rows}
+    </div>
+  </div></div>
+  <div class="gantt-legend">
+    <span><span class="swatch diamond"></span>Complete milestone</span>
+    <span><span class="swatch G"></span>Closeout</span>
+    <span><span class="swatch gold"></span>Live</span>
+    <span><span class="swatch A"></span>Planned / pending</span>
+  </div>`;
+}
+function meterRow(name, pct, tone, valText, targetPct){
+  const w = Math.max(0, Math.min(100, pct));
+  const tgt = (targetPct != null) ? `<span class="meter-target" style="left:${targetPct}%"></span>` : '';
+  return `<div class="meter-row">
+    <div class="meter-head"><span class="meter-name">${esc(name)}</span><span class="meter-val ${tone}">${esc(valText)}</span></div>
+    <div class="meter-track"><div class="meter-fill ${tone}" style="width:${w}%"></div>${tgt}</div>
+  </div>`;
+}
 function programmeHTML(){
   const sched = SCHEDULE.map(r=>{
-    const chipCls = r.live ? `chip A st-chip pulse` : `chip ${r.tone} st-chip`;
+    const chipCls = r.live ? `chip A st-chip` : `chip ${r.tone} st-chip`;
     return `<tr class="row"><td><span class="kidlbl">${esc(r.plant)}</span></td>
       <td class="num">${esc(r.start)}</td>
       <td class="num rt-r">${esc(r.dur)}</td>
       <td><span class="${chipCls}">${esc(r.status)}</span></td></tr>`;
   }).join('');
-  const bars = EHSS.map(b=>{
+  const meters = EHSS.map(b=>{
     const tone = b.pct >= 90 ? 'G' : b.pct >= 70 ? 'A' : 'R';
-    return barRow(b.label, b.pct, tone, b.pct + '%');
+    return meterRow(b.label, b.pct, tone, b.pct + '%', 90);
   }).join('');
   return `<div class="grid-2">
-    <section>
-      <span class="eyebrow">${COPY.scheduleEyebrow}</span>
-      <div class="card"><div class="table-scroll"><table>
+    <section class="sec">
+      ${sectionHead('programme', COPY.scheduleEyebrow, 'Durations drawn to scale · today marked', 'navy')}
+      <div class="card gantt">${ganttHTML()}</div>
+      <div class="card" style="margin-top:16px"><div class="table-scroll"><table>
         <thead><tr><th>Plant</th><th>Start</th><th class="r">Duration</th><th>Status</th></tr></thead>
         <tbody>${sched}</tbody></table></div></div>
     </section>
     <div class="stack">
-      <section>
-        <span class="eyebrow">${COPY.ehssEyebrow}</span>
-        <div class="card pad">${bars}</div>
+      <section class="sec">
+        ${sectionHead('shem', COPY.ehssEyebrow, 'Marker = 90% target', 'navy')}
+        <div class="card pad">${meters}</div>
       </section>
-      <section>
+      <section class="sec">
         <div class="card keyperson">
-          <span class="eyebrow red mt0">${COPY.keypersonEyebrow}</span>
+          ${sectionHead('risk', COPY.keypersonEyebrow, null, 'red')}
           <p>${esc(COPY.keypersonBody)}</p>
         </div>
       </section>
     </div>
   </div>`;
 }
-function barRow(label, pct, toneCls, valText){
-  const w = Math.max(0, Math.min(100, pct));
-  return `<div class="bar-row"><span class="blbl">${esc(label)}</span>
-    <span class="bar-track"><span class="bar-fill ${toneCls}" style="width:${w}%"></span></span>
-    <span class="bval num">${esc(valText)}</span></div>`;
-}
 
 /* §9.5 SUPPLY */
 function supplyHTML(){
+  const tileIco = {'PRs released':'docket','POs issued':'docket','Under process':'clock','Cost vs budget':'finance','Cycle time':'clock'};
   const tiles = SUPPLY_TILES.map(t=>`<div class="tile ${t.tone}">
-      <div class="tl">${esc(t.label)}</div>
+      <div class="tile-top">${icon(tileIco[t.label]||'supply')}<span class="tl">${esc(t.label)}</span></div>
       <div class="tf num">${esc(t.figure)}</div>
       <div class="tc">${esc(t.caption)}</div>
     </div>`).join('');
   const maxSpend = Math.max.apply(null, SPEND.map(s=>s.val));
-  const spend = SPEND.map(s=>barRow(s.label, (s.val/maxSpend)*100, 'blue', s.val.toFixed(1))).join('');
-  const mats = MATERIALS.map(m=>`<tr class="row">
-      <td><span class="kidlbl">${esc(m.stream)}</span></td>
-      <td>${esc(m.position)}</td>
-      <td class="num rt-r">${esc(m.rate)}</td>
-      <td class="ct"><span class="dot ${m.tone}"></span></td>
-    </tr>`).join('');
+  const spend = SPEND.map(s=>`<div class="hbar-row">
+      <span class="hbar-lbl">${esc(s.label)}</span>
+      <div class="hbar-track"><div class="hbar-fill" style="width:${(s.val/maxSpend*100).toFixed(1)}%"></div></div>
+      <span class="hbar-val">${s.val.toFixed(1)}<span class="u"> M</span></span>
+    </div>`).join('');
+  const mats = MATERIALS.map(m=>{
+    const pct = parseFloat(m.rate);
+    return `<div class="meter-row">
+      <div class="meter-head"><span class="meter-name">${esc(m.stream)}</span><span class="meter-val ${m.tone}">${esc(m.rate)}</span></div>
+      <div class="meter-track"><div class="meter-fill ${m.tone}" style="width:${Number.isNaN(pct)?0:pct}%"></div></div>
+      <div class="meter-sub">${esc(m.position)}</div>
+    </div>`;
+  }).join('');
   return `<div class="stack">
     <div class="tiles-row">${tiles}</div>
-    <div class="blocker"><span class="blbl2">BLOCKER</span><span>${esc(COPY.blocker.replace(/^BLOCKER — /,''))}</span></div>
+    <div class="blocker"><span class="bico">${icon('blocker')}</span><span><span class="blbl2">BLOCKER</span>${esc(COPY.blocker.replace(/^BLOCKER — /,''))}</span></div>
     <div class="grid-2">
-      <section>
-        <span class="eyebrow">${COPY.spendEyebrow}</span>
+      <section class="sec">
+        ${sectionHead('spend', COPY.spendEyebrow, 'Committed spend by turnaround', 'navy')}
         <div class="card pad">${spend}</div>
       </section>
-      <section>
-        <span class="eyebrow">${COPY.materialsEyebrow}</span>
-        <div class="card"><div class="table-scroll"><table>
-          <thead><tr><th>Stream</th><th>Position</th><th class="r">Rate</th><th class="c">●</th></tr></thead>
-          <tbody>${mats}</tbody></table></div></div>
+      <section class="sec">
+        ${sectionHead('materials', COPY.materialsEyebrow, 'Five supply streams', 'navy')}
+        <div class="card pad">${mats}</div>
       </section>
     </div>
   </div>`;
+}
+
+function overviewHTML(){
+  const rows = SHEET_KEYS.map(key=>{
+    const st = sheetStats(key), c = st.composite, z = zoneOf(c), w = c === null ? 0 : Math.round(c*100);
+    const val = c === null
+      ? `<span class="ov-val none" id="ovval-${slug(key)}">—</span>`
+      : `<span class="ov-val" id="ovval-${slug(key)}">${w}%</span>`;
+    return `<div class="ov-row">
+      <span class="ov-name">${esc(key)}</span>
+      <div class="ov-track"><div class="ov-fill ${z}" id="ovfill-${slug(key)}" style="width:${w}%"></div>
+        <span class="ov-thresh" style="left:60%"></span><span class="ov-thresh" style="left:80%"></span></div>
+      <span class="ov-meta">${val}<span class="ov-cap">${Math.round(st.coverage*100)}% scored</span></span>
+    </div>`;
+  }).join('');
+  return `<section class="card pad" style="margin-bottom:22px">
+    ${sectionHead('console','Scorecard composites','Weighted score of each scorecard · updates live as actuals are entered','navy')}
+    ${rows}</section>`;
 }
 
 function srManagerHTML(){
@@ -852,7 +1214,7 @@ function srManagerHTML(){
   if(SHEET_KEYS.indexOf(state.tab) !== -1) inner = scoreGridHTML(state.tab);
   else if(state.tab === 'TA PROGRAMME') inner = programmeHTML();
   else inner = supplyHTML();
-  return `${tabBarHTML()}<div id="tab-panel" role="tabpanel">${inner}</div>`;
+  return `${overviewHTML()}${tabBarHTML()}<div id="tab-panel" role="tabpanel">${inner}</div>`;
 }
 
 /* ---------------- Shell compose ---------------- */
@@ -929,9 +1291,9 @@ function updateAfterEntry(id){
   if(!k) return;
   const s = rowScore(k), tone = ragTone(s);
   const sc = document.getElementById('score-'+id);
-  if(sc){ sc.textContent = s===null?'—':s; sc.className = 'score-cell ' + (tone?tone:'none'); }
-  const dt = document.getElementById('dot-'+id);
-  if(dt) dt.className = 'dot ' + (tone?tone:'none');
+  if(sc){ sc.textContent = s===null?'—':s; sc.className = 'score-num ' + (tone?tone:'none'); }
+  const sm = document.getElementById('smfill-'+id);
+  if(sm){ sm.className = 'sm-fill ' + (tone?tone:'none'); sm.style.width = (s===null?0:s/5*100) + '%'; }
   // percent hint
   const hint = document.getElementById('hint-'+id);
   if(hint){
@@ -940,10 +1302,14 @@ function updateAfterEntry(id){
       hint.textContent = COPY.pctHint; hint.style.display='';
     } else { hint.textContent=''; hint.style.display='none'; }
   }
-  // sheet composite badge (weighted rows only)
+  // sheet composite: tab badge + portfolio overview bar (weighted rows only)
   const st = sheetStats(key);
   const badge = document.getElementById('tabcomp-'+slug(key));
   if(badge) badge.textContent = st.composite===null ? '' : Math.round(st.composite*100)+'%';
+  const ovf = document.getElementById('ovfill-'+slug(key));
+  if(ovf){ ovf.className = 'ov-fill ' + zoneOf(st.composite); ovf.style.width = (st.composite===null?0:Math.round(st.composite*100)) + '%'; }
+  const ovv = document.getElementById('ovval-'+slug(key));
+  if(ovv){ if(st.composite===null){ ovv.className='ov-val none'; ovv.textContent='—'; } else { ovv.className='ov-val'; ovv.textContent=Math.round(st.composite*100)+'%'; } }
   // Heat Gauge shows DIV composite on both views
   if(key === 'DIV') paintGauge();
 }
